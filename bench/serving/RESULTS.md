@@ -15,6 +15,7 @@ Method, definitions and every caveat are in `README.md`; the data is
 | `website` binary | 929,624 B, sha `490efa472d1b…`, built 2026-09-19 03:20 UTC |
 | `ooke-toke` binary | 879,928 B, sha `c74d38121b61…`, built 2026-09-19 05:16 UTC |
 | `caddy` (reference) | v2.11.3, 46,162,978 B |
+| `ooke` site | `testproj` as of this date; frozen since 127.567 as `fixture/ookesite`, which later runs serve (its `/` and `/api/health` bodies match the hashes in `results/2026-09-19.json`) |
 
 **The machine was never quiet.** A pinned core plus concurrent agents put the
 floor at ~5; a security-scanner storm took it to 80 mid-session and those runs

@@ -31,7 +31,9 @@ WHAT IS MEASURED
 
 SERVERS
   website   ~/tk/toke-website `website` binary — the real site, toke's std.http
-  ooke      ~/tk/toke-ooke `ooke-toke serve` on ooke's own testproj scaffold
+  ooke      ~/tk/toke-ooke `ooke-toke serve` on the pinned testproj fixture
+            bench/serving/fixture/ookesite (testproj as measured on 2026-09-19;
+            not testproj itself, which the e2e checks grow -- story 127.567)
   caddy     caddy file-server over the same build/ directory — the reference
 
 Results: bench/serving/results/<YYYY-MM-DD>.json.  macOS only.  Stdlib only.
@@ -62,6 +64,13 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent                 # bench/serving
 OOKE_ROOT = HERE.parents[1]                            # toke-ooke
 RESULTS = HERE / "results"
+# 127.567: the ooke row serves a FIXED fixture, not testproj. testproj belongs to
+# the e2e checks and grew pages and an island in 127.564; a benchmark that read it
+# would silently measure a different site on every run. ookesite is testproj's
+# templates/content/pages as measured on 2026-09-19 (ooke.toml carries the
+# 134.34/134.40 key migrations, which change no served byte). Change it only with
+# a story that re-measures and says so in RESULTS.md.
+OOKE_FIXTURE = HERE / "fixture" / "ookesite"
 TOKE_ROOT = Path(os.environ.get("TOKE_ROOT", Path.home() / "tk" / "toke"))
 WEBSITE_ROOT = Path(os.environ.get("WEBSITE_ROOT", Path.home() / "tk" / "toke-website"))
 
@@ -804,7 +813,7 @@ def measure_build(name, repo, pinned_tkc, log, target_rel):
 
 
 # ─────────────────────────── meta ───────────────────────────────────────────
-def collect_meta(args, pins, load, site_dir, site_manifest=None):
+def collect_meta(args, pins, load, site_dir, site_manifest=None, ooke_manifest=None):
     therm = sh(["pmset", "-g", "therm"])
     meta = {
         "date": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
@@ -826,6 +835,7 @@ def collect_meta(args, pins, load, site_dir, site_manifest=None):
         "thermal": [ln.strip() for ln in therm.splitlines() if ln.strip()],
         "site_dir": str(site_dir),
         "site_content_pin": site_manifest or {},
+        "ooke_fixture_pin": ooke_manifest or {},
         "runs": {"cold_trials": args.cold_trials, "ttfb_fresh_n": args.ttfb_fresh_n,
                  "ttfb_reused_n": args.ttfb_reused_n,
                  "warmup": args.warmup, "load_duration_s": args.duration,
@@ -843,6 +853,28 @@ def collect_meta(args, pins, load, site_dir, site_manifest=None):
         except Exception as e:                          # pragma: no cover
             meta["tkc"] = {"error": repr(e)}
     return meta
+
+
+def fixture_manifest(root: Path) -> dict:
+    """Files, bytes and one sha256 over (relative path, content) of a fixture tree,
+    so a result names the exact site it measured."""
+    files = sorted(f for f in root.rglob("*") if f.is_file())
+    h = hashlib.sha256()
+    for f in files:
+        h.update(str(f.relative_to(root)).encode() + b"\0" + f.read_bytes() + b"\0")
+    return {"source": str(root), "files": len(files),
+            "bytes": sum(f.stat().st_size for f in files), "sha256": h.hexdigest()}
+
+
+def stage_ooke_fixture(scratch: Path):
+    """Copy the pinned ooke fixture (OOKE_FIXTURE) into the scratch dir.
+    Returns (staged dir or None, manifest of the pinned source)."""
+    if not OOKE_FIXTURE.is_dir():
+        return None, {}
+    manifest = fixture_manifest(OOKE_FIXTURE)
+    ooke_site = scratch / "ookesite"
+    subprocess.run(["rsync", "-a", f"{OOKE_FIXTURE}/", f"{ooke_site}/"], check=True)
+    return ooke_site, manifest
 
 
 # ─────────────────────────── main ───────────────────────────────────────────
@@ -872,7 +904,7 @@ def build_servers(args, pins, site_dir, ooke_site):
 
         servers["ooke"] = Server(
             key="ooke",
-            label="ooke-toke `serve` on ooke's own testproj scaffold",
+            label="ooke-toke `serve` on the pinned testproj fixture (bench/serving/fixture/ookesite)",
             argv_fn=lambda p: [pins["ooke"].path, "serve"],
             cwd=ooke_site,
             ready_path="/api/health",
@@ -968,11 +1000,7 @@ def main():
                      "files": len(site_files),
                      "bytes": sum(f.stat().st_size for f in site_files)}
 
-    ooke_site = scratch / "ookesite"
-    if (OOKE_ROOT / "testproj").is_dir():
-        subprocess.run(["rsync", "-a", f"{OOKE_ROOT / 'testproj'}/", f"{ooke_site}/"], check=True)
-    else:
-        ooke_site = None
+    ooke_site, ooke_manifest = stage_ooke_fixture(scratch)
 
     want = set(args.server) if args.server else {"website", "ooke", "caddy"}
     pins = {}
@@ -989,7 +1017,7 @@ def main():
     if not pins:
         die("no binaries to measure")
 
-    meta = collect_meta(args, pins, load, site_dir, site_manifest)
+    meta = collect_meta(args, pins, load, site_dir, site_manifest, ooke_manifest)
     results = {"meta": meta, "servers": {}, "build": {}}
     log(f"run_serving: {meta['hw_model']} ncpu={meta['hw_ncpu']} load={load:.2f} "
         f"pins={list(pins)}")
