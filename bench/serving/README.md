@@ -181,8 +181,21 @@ So the results have two ooke-family rows, and they are **not interchangeable**:
   actually serves tokelang.dev. It is built on toke's `std.http` (the same C
   server `ooke/src/serve.tk` calls) but **not** on the ooke framework. Real
   content, real page sizes, per-request template rendering.
-- **`ooke`** — `ooke-toke serve` on ooke's own `testproj` scaffold. This is the
-  ooke framework itself, but on a 3-page toy site. Note that ooke renders each
+- **`ooke`** — `ooke-toke serve` on the pinned fixture `fixture/ookesite`:
+  ooke's `testproj` scaffold as it was when the 2026-09-19 baseline was
+  measured (one page handler, `pages/index.tk` for `/`; one API handler; two
+  markdown files under `content/`). The harness requests only `/` and
+  `/api/health`; served from the fixture, both bodies are byte-identical to the
+  2026-09-19 run (sha256 `ccc98add…`, 2,242 B and `fbf827e2…`, 32 B; checked
+  2026-11-29). The harness serves this frozen copy, not `testproj`, because
+  `testproj` belongs to the e2e checks and grows with them (127.564 added two
+  pages and an island to it), and a benchmark that read it would measure a
+  different site on every run (127.567). The copy's `ooke.toml` carries the
+  134.34/134.40 key migrations, which change no served byte. Every result
+  records the fixture's file count, bytes and sha256 under
+  `meta.ooke_fixture_pin`; change the fixture only in a story that re-measures
+  and says so. This is the
+  ooke framework itself, but on a one-page toy site. Note that ooke renders each
   page **once at startup** (`serveregisterstatic` → `http.getstatic`) and serves
   the rendered HTML from memory, so its page route is an in-memory static
   response, **not** a per-request render. Its numbers must not be compared

@@ -1,0 +1,17 @@
+[site]
+name = "testproj"
+url = ""
+language = "en"
+
+[build]
+output = "build/"
+minify = true
+inlinecss = true
+
+[server]
+port = 8092
+workers = 4
+
+[log]
+access = "-"
+accessformat = "combined"
