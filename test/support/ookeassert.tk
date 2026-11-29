@@ -1,6 +1,9 @@
 m=ookeassert;
 i=io:std.io;
 i=str:std.str;
+i=env:std.env;
+i=os:std.os;
+i=file:std.file;
 
 (*
  * ookeassert — the assertion helpers ooke's test suite actually checks with.
@@ -62,4 +65,26 @@ f=isfalse(got:bool;what:$str):bool{
 f=nonzero(got:i64;what:$str):bool{
   if(!(got==0)){<true};
   <report(what;"0";"a non-zero value")
+};
+
+(*
+ * Fixture paths (story 127.592).  A test that writes files writes them under
+ * its own work directory, never at a fixed /tmp name: two checkouts running
+ * the suite at once would otherwise rewrite each other's fixtures, and the
+ * verdict would depend on what else was running.  test/run_tests.sh gives
+ * every test binary a fresh directory in OOKE_TEST_TMP (127.590); a bare run
+ * gets one keyed by its pid, created here, so no two runs share a fixture
+ * whoever starts them.
+ *)
+f=tmpdir():$str{
+  let d=env.getor("OOKE_TEST_TMP";"");
+  if(str.len(d)>0){<d};
+  let own=str.concat("/tmp/ooke_test.";str.fromint(os.getpid()));
+  if(!file.isdir(own)){(mt file.mkdir(own) {$ok:v v;$err:e false})}el{};
+  <own
+};
+
+(* tmppath("a/b.toml") is tmpdir()/a/b.toml. *)
+f=tmppath(rel:$str):$str{
+  <str.join("/";@(tmpdir();rel))
 };

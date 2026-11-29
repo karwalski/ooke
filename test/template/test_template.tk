@@ -5,20 +5,16 @@ i=chk:ookeassert;
 i=str:std.str;
 i=file:std.file;
 i=io:std.io;
-i=env:std.env;
-i=os:std.os;
 
 
 (* 127.590: every file this test writes lives under its own work directory,
  * not under fixed /tmp names.  Three harness runs of this binary run at once
  * under `make -j` (test-run, test-tplcache-log, test-tpldirective-log), and with
  * shared names one run rewrote another's template between its two renders.
- * The harness passes the directory in OOKE_TEST_TMP; a bare run gets one keyed
- * by its pid, so no two runs share a fixture whoever starts them. *)
+ * The directory comes from the shared helper chk.tmpdir() (127.592):
+ * OOKE_TEST_TMP under the harness, a pid-keyed one when run bare. *)
 f=wd():$str{
-  let d=env.getor("OOKE_TEST_TMP";"");
-  if(str.len(d)>0){<d};
-  <str.concat("/tmp/test_ooke_template.";str.fromint(os.getpid()))
+  <chk.tmpdir()
 };
 
 
@@ -590,7 +586,6 @@ f=testlexunclosedtag():bool{
 
 
 f=main():i64{
-  (mt file.mkdir(wd()) {$ok:v 0;$err:e 0});
   let r0=testrawpassthrough();
   let r1=testexprsimple();
   let r2=testexprmissingkey();

@@ -5,13 +5,13 @@ i=file:std.file;
 
 f=writemodel():bool{
   let src="name = \"post\"\n\n[fields]\nlist = \"title, views, published\"\n\n[fields.title]\ntype = \"str\"\nrequired = true\n\n[fields.views]\ntype = \"int\"\nrequired = false\n\n[fields.published]\ntype = \"bool\"\nrequired = false\n";
-  let ok=mt file.write("/tmp/test_validate_post.toml";src) {$ok:v true;$err:e false};
+  let ok=mt file.write(chk.tmppath("test_validate_post.toml");src) {$ok:v true;$err:e false};
   <ok
 };
 
 f=testloadmodel():bool{
   if(writemodel()==false){<false};
-  let r=validate.validateloadmodel("/tmp/";"test_validate_post");
+  let r=validate.validateloadmodel(chk.tmpdir();"test_validate_post");
   let ok=mt r {$ok:v true;$err:e false};
   if(ok==false){<false};
   let m=mt r {$ok:v v;$err:e validate.validateempty() as $modeldef};
@@ -36,7 +36,7 @@ f=testloadmodelmissing():bool{
 
 f=testcontentvalid():bool{
   if(writemodel()==false){<false};
-  let r=validate.validateloadmodel("/tmp/";"test_validate_post");
+  let r=validate.validateloadmodel(chk.tmpdir();"test_validate_post");
   let model=mt r {$ok:v v;$err:e validate.validateempty() as $modeldef};
   let meta=mut.@($str:$str);
   meta=meta.set("title";"Hello");
@@ -50,7 +50,7 @@ f=testcontentvalid():bool{
 
 f=testcontentmissingrequired():bool{
   if(writemodel()==false){<false};
-  let r=validate.validateloadmodel("/tmp/";"test_validate_post");
+  let r=validate.validateloadmodel(chk.tmpdir();"test_validate_post");
   let model=mt r {$ok:v v;$err:e validate.validateempty() as $modeldef};
   let meta=mut.@($str:$str);
   meta=meta.set("views";"7");
@@ -62,7 +62,7 @@ f=testcontentmissingrequired():bool{
 
 f=testcontentbadint():bool{
   if(writemodel()==false){<false};
-  let r=validate.validateloadmodel("/tmp/";"test_validate_post");
+  let r=validate.validateloadmodel(chk.tmpdir();"test_validate_post");
   let model=mt r {$ok:v v;$err:e validate.validateempty() as $modeldef};
   let meta=mut.@($str:$str);
   meta=meta.set("title";"Hi");
@@ -75,7 +75,7 @@ f=testcontentbadint():bool{
 
 f=testcontentbadbool():bool{
   if(writemodel()==false){<false};
-  let r=validate.validateloadmodel("/tmp/";"test_validate_post");
+  let r=validate.validateloadmodel(chk.tmpdir();"test_validate_post");
   let model=mt r {$ok:v v;$err:e validate.validateempty() as $modeldef};
   let meta=mut.@($str:$str);
   meta=meta.set("title";"Hi");

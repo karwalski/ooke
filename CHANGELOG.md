@@ -8,6 +8,19 @@ been published; see `docs/RELEASING.md`. Story numbers are toke's tracker
 
 ### Fixed
 
+- **Two checkouts running the suite at once no longer share unit-test
+  fixtures.** Eight unit tests (`test_config`, `test_cli`, `test_build`,
+  `test_run`, `test_serve`, `test_repair`, `test_store`, `test_validate`) wrote
+  fixed names such as `/tmp/test_ooke.toml`, `/tmp/test_build_css` and
+  `/tmp/test_store_flat`, so a second worktree's run (or a file one left
+  behind) could change another's verdict: one stray page in
+  `/tmp/test_store_flat/pages` failed `storeall flat count: got 2, want 1`.
+  Every fixture now lives under the directory `test/run_tests.sh` passes in
+  `OOKE_TEST_TMP`, through two shared helpers in `test/support/ookeassert.tk`:
+  `chk.tmpdir()` (`OOKE_TEST_TMP`, or a pid-keyed `/tmp/ooke_test.<pid>`
+  created when the binary runs bare) and `chk.tmppath(rel)`. `test_template`
+  uses the same helper instead of its own copy. The shell tests under `test/`
+  already used `mktemp -d`. (toke 127.592)
 - **`make -j test` no longer fails the template tests by scheduling.** Three
   targets run `test_template` (`test-run`, `test-tplcache-log`,
   `test-tpldirective-log`), and under `make -j6` they ran it at the same time

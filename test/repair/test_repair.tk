@@ -17,16 +17,16 @@ f=testparsediagscounts():bool{
 
 f=testrepairfileclean():bool{
   let src="m=t;\nf=main():i64{<0};\n";
-  let wrok=mt file.write("/tmp/test_repair_ok.tk";src) {$ok:v true;$err:e false};
+  let wrok=mt file.write(chk.tmppath("test_repair_ok.tk");src) {$ok:v true;$err:e false};
   if(wrok==false){<false};
-  <chk.eqint(repair.repairfile("/tmp/test_repair_ok.tk";1);0;"a clean file reports no diagnostics")
+  <chk.eqint(repair.repairfile(chk.tmppath("test_repair_ok.tk");1);0;"a clean file reports no diagnostics")
 };
 
 f=testrepairfilebroken():bool{
   let src="m=t;\nf=main():i64{<\n";
-  let wrok=mt file.write("/tmp/test_repair_bad.tk";src) {$ok:v true;$err:e false};
+  let wrok=mt file.write(chk.tmppath("test_repair_bad.tk");src) {$ok:v true;$err:e false};
   if(wrok==false){<false};
-  let n=repair.repairfile("/tmp/test_repair_bad.tk";1);
+  let n=repair.repairfile(chk.tmppath("test_repair_bad.tk");1);
   <chk.istrue(n>0;"a broken file reports diagnostics")
 };
 

@@ -32,7 +32,7 @@ f=mkfixture(root:$str):bool{
 };
 
 f=testregisternoprefix():bool{
-  let root="/tmp/ooke_serve_noprefix";
+  let root=chk.tmppath("ooke_serve_noprefix");
   let mk=mkfixture(root);
   if(mk==false){<false};
   let pages=path.join(root;"pages");
@@ -46,7 +46,7 @@ f=testregisternoprefix():bool{
 };
 
 f=testregisterwithprefix():bool{
-  let root="/tmp/ooke_serve_prefix";
+  let root=chk.tmppath("ooke_serve_prefix");
   let mk=mkfixture(root);
   if(mk==false){<false};
   let pages=path.join(root;"pages");
@@ -58,7 +58,7 @@ f=testregisterwithprefix():bool{
 };
 
 f=testregisterdedup():bool{
-  let root="/tmp/ooke_serve_dedup";
+  let root=chk.tmppath("ooke_serve_dedup");
   let mk=mkfixture(root);
   if(mk==false){<false};
   let pages=path.join(root;"pages");
@@ -80,7 +80,7 @@ f=testservejson():bool{
    set, so the server started and answered 404 for everything while looking
    healthy. It must now report the failure instead. *)
 f=testregisterfailsonmissingpages():bool{
-  let root="/tmp/ooke_serve_nopages";
+  let root=chk.tmppath("ooke_serve_nopages");
   let handled=@($str);
   let iserr=mt serve.serveregisterstatic(root;path.join(root;"pages");path.join(root;"content");path.join(root;"templates");"My Site";"https://example.com";"en";"";handled) {$ok:v false;$err:e true};
   <chk.istrue(iserr;"a missing pages dir must fail registration, not register zero routes")
