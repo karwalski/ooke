@@ -26,7 +26,10 @@ ROOT=$(pwd)
 
 OBJ_DIR="$ROOT/build/testobj"
 LIB="$ROOT/build/libookestd.a"
-BIN_DIR="$ROOT/build/testbin"
+# 127.590: a harness that runs a test binary of its own (test/template/*.sh)
+# names its own OOKE_TEST_BIN_DIR, so under make -j it never compiles, links or
+# runs over another run's copy.  Default: build/testbin.
+BIN_DIR="${OOKE_TEST_BIN_DIR:-$ROOT/build/testbin}"
 
 # ── Build configuration, taken from the Makefile ────────────────────────────
 vars=$(make -s --no-print-directory print-build-vars) || {
@@ -97,8 +100,12 @@ if [ ${#stale[@]} -gt 0 ]; then
       bash -c 'IFS="|" read -r s o <<< "$1"; clang $CFLAGS -c "$s" -o "$o"' _ || {
         echo "error: stdlib/vendor compile failed" >&2; exit 2; }
 fi
-rm -f "$LIB"
-ar rcs "$LIB" "${objs[@]}" || exit 2
+# Built under a private name and renamed into place (127.590): rm-then-ar left
+# a window with no archive, or half of one, for any run linking at that moment.
+libtmp="$LIB.$$"
+rm -f "$libtmp"
+ar rcs "$libtmp" "${objs[@]}" || { rm -f "$libtmp"; exit 2; }
+mv -f "$libtmp" "$LIB" || exit 2
 
 # ── 3. Compile, link and run each test ──────────────────────────────────────
 if [ $# -gt 0 ]; then
@@ -130,7 +137,13 @@ for f in "${tests[@]}"; do
     fail=$((fail+1)); failed_names+=("$bn:link"); continue
   fi
 
-  output=$("$exe" 2>&1); rc=$?
+  # Each run gets a fresh fixture directory (127.590): a test that writes files
+  # writes them under OOKE_TEST_TMP, never at a fixed /tmp name another run of
+  # the same binary could rewrite. A caller's own OOKE_TEST_TMP is not used:
+  # it would be shared by every test in this run.
+  work=$(mktemp -d "${TMPDIR:-/tmp}/ooke-$bn.XXXXXX") || exit 2
+  output=$(OOKE_TEST_TMP="$work" "$exe" 2>&1); rc=$?
+  rm -rf "$work"
 
   # A test fails on a printed assertion failure as well as on a non-zero exit.
   # Both paths are load-bearing. Assertions report through ookeassert (story

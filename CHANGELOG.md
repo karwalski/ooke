@@ -8,6 +8,21 @@ been published; see `docs/RELEASING.md`. Story numbers are toke's tracker
 
 ### Fixed
 
+- **`make -j test` no longer fails the template tests by scheduling.** Three
+  targets run `test_template` (`test-run`, `test-tplcache-log`,
+  `test-tpldirective-log`), and under `make -j6` they ran it at the same time
+  over the same fixed `/tmp/test_ooke_*` files and the same
+  `build/testbin/test_template`. One run rewrote `/tmp/test_ooke_cache_stored.tkt`
+  between another run's two renders, so "the first render reads the file"
+  failed. Now: `test_template` writes every fixture under `OOKE_TEST_TMP`
+  (or a pid-keyed directory when run bare); `test/run_tests.sh` gives each test
+  binary a fresh one, takes `OOKE_TEST_BIN_DIR` for its build output, and
+  replaces `build/libookestd.a` by rename rather than rm-then-ar; the two
+  template harnesses build and run their own copy; and `build/ookeassert` no
+  longer has the phony `test-support-check` as a prerequisite, which had
+  rebuilt it (and its `.tki`) in every concurrent sub-make. ooke's template
+  cache itself is an in-memory value per process, so two ooke processes serving
+  one site share nothing through it. (toke 127.590)
 - **An unclosed `{=`, `{!` or `{#` no longer repeats the text before it.**
   `tpllex` emitted the text before an unclosed opener as a raw token, then
   emitted everything from the previous position on as a second raw token, so

@@ -5,6 +5,26 @@ i=chk:ookeassert;
 i=str:std.str;
 i=file:std.file;
 i=io:std.io;
+i=env:std.env;
+i=os:std.os;
+
+
+(* 127.590: every file this test writes lives under its own work directory,
+ * not under fixed /tmp names.  Three harness runs of this binary run at once
+ * under `make -j` (test-run, test-tplcache-log, test-tpldirective-log), and with
+ * shared names one run rewrote another's template between its two renders.
+ * The harness passes the directory in OOKE_TEST_TMP; a bare run gets one keyed
+ * by its pid, so no two runs share a fixture whoever starts them. *)
+f=wd():$str{
+  let d=env.getor("OOKE_TEST_TMP";"");
+  if(str.len(d)>0){<d};
+  <str.concat("/tmp/test_ooke_template.";str.fromint(os.getpid()))
+};
+
+
+f=p(rel:$str):$str{
+  <str.concat(wd();rel)
+};
 
 
 f=failret(msg:str):bool{
@@ -18,7 +38,7 @@ f=testrawpassthrough():bool{
   let tokens=tpl.tpllex(src);
   let toks=mt tokens {$ok:t t;$err:e failret(e.msg)};
   let ctx=@($str:$str);
-  let out=tpl.tplrender(toks;ctx;"/tmp";@());
+  let out=tpl.tplrender(toks;ctx;wd();@());
   let s=mt out {$ok:s s;$err:e failret(e.msg)};
   <chk.eqstr(s;src;"raw text passes through unchanged")
 };
@@ -29,7 +49,7 @@ f=testexprsimple():bool{
   let ctx=@("name":"World");
   let tokens=tpl.tpllex(src);
   let toks=mt tokens {$ok:t t;$err:e failret(e.msg)};
-  let out=tpl.tplrender(toks;ctx;"/tmp";@());
+  let out=tpl.tplrender(toks;ctx;wd();@());
   let s=mt out {$ok:s s;$err:e failret(e.msg)};
   let a0=chk.istrue(str.contains(s;"World");"expr substitutes the value");
   let a1=chk.istrue(str.contains(s;"Hello");"expr keeps the surrounding text");
@@ -42,7 +62,7 @@ f=testexprmissingkey():bool{
   let ctx=@($str:$str);
   let tokens=tpl.tpllex(src);
   let toks=mt tokens {$ok:t t;$err:e failret(e.msg)};
-  let out=tpl.tplrender(toks;ctx;"/tmp";@());
+  let out=tpl.tplrender(toks;ctx;wd();@());
   let s=mt out {$ok:s s;$err:e failret(e.msg)};
   <chk.eqstr(s;"";"a missing key renders as empty")
 };
@@ -53,7 +73,7 @@ f=testdottedkey():bool{
   let ctx=@("site.name":"toke");
   let tokens=tpl.tpllex(src);
   let toks=mt tokens {$ok:t t;$err:e failret(e.msg)};
-  let out=tpl.tplrender(toks;ctx;"/tmp";@());
+  let out=tpl.tplrender(toks;ctx;wd();@());
   let s=mt out {$ok:s s;$err:e failret(e.msg)};
   <chk.istrue(str.contains(s;"toke");"a dotted key resolves")
 };
@@ -64,7 +84,7 @@ f=testfiltermd():bool{
   let ctx=@("body":"# Hello");
   let tokens=tpl.tpllex(src);
   let toks=mt tokens {$ok:t t;$err:e failret(e.msg)};
-  let out=tpl.tplrender(toks;ctx;"/tmp";@());
+  let out=tpl.tplrender(toks;ctx;wd();@());
   let s=mt out {$ok:s s;$err:e failret(e.msg)};
   <chk.istrue(str.contains(s;"<h1");"the md filter renders markdown")
 };
@@ -75,7 +95,7 @@ f=testfilterupper():bool{
   let ctx=@("name":"toke");
   let tokens=tpl.tpllex(src);
   let toks=mt tokens {$ok:t t;$err:e failret(e.msg)};
-  let out=tpl.tplrender(toks;ctx;"/tmp";@());
+  let out=tpl.tplrender(toks;ctx;wd();@());
   let s=mt out {$ok:s s;$err:e failret(e.msg)};
   <chk.eqstr(s;"TOKE";"the upper filter uppercases")
 };
@@ -86,7 +106,7 @@ f=testfilterescape():bool{
   let ctx=@("text":"<script>alert(1)</script>");
   let tokens=tpl.tpllex(src);
   let toks=mt tokens {$ok:t t;$err:e failret(e.msg)};
-  let out=tpl.tplrender(toks;ctx;"/tmp";@());
+  let out=tpl.tplrender(toks;ctx;wd();@());
   let s=mt out {$ok:s s;$err:e failret(e.msg)};
   let a0=chk.istrue(str.contains(s;"&lt;script&gt;");"the escape filter escapes");
   let a1=chk.isfalse(str.contains(s;"<script>");"the escape filter leaves no raw tag");
@@ -99,7 +119,7 @@ f=testexprescapesbydefault():bool{
   let ctx=@("text":"<script>alert(1)</script>");
   let tokens=tpl.tpllex(src);
   let toks=mt tokens {$ok:t t;$err:e failret(e.msg)};
-  let out=tpl.tplrender(toks;ctx;"/tmp";@());
+  let out=tpl.tplrender(toks;ctx;wd();@());
   let s=mt out {$ok:s s;$err:e failret(e.msg)};
   let a0=chk.istrue(str.contains(s;"&lt;script&gt;");"a bare expr escapes by default");
   let a1=chk.isfalse(str.contains(s;"<script>");"a bare expr leaves no raw tag");
@@ -112,7 +132,7 @@ f=testfilterraw():bool{
   let ctx=@("html":"<b>bold</b>");
   let tokens=tpl.tpllex(src);
   let toks=mt tokens {$ok:t t;$err:e failret(e.msg)};
-  let out=tpl.tplrender(toks;ctx;"/tmp";@());
+  let out=tpl.tplrender(toks;ctx;wd();@());
   let s=mt out {$ok:s s;$err:e failret(e.msg)};
   <chk.eqstr(s;"<b>bold</b>";"the raw filter does not escape")
 };
@@ -123,7 +143,7 @@ f=testfilteruppertescapes():bool{
   let ctx=@("text":"<x>");
   let tokens=tpl.tpllex(src);
   let toks=mt tokens {$ok:t t;$err:e failret(e.msg)};
-  let out=tpl.tplrender(toks;ctx;"/tmp";@());
+  let out=tpl.tplrender(toks;ctx;wd();@());
   let s=mt out {$ok:s s;$err:e failret(e.msg)};
   let a0=chk.istrue(str.contains(s;"&lt;X&gt;");"upper escapes as well as uppercasing");
   let a1=chk.isfalse(str.contains(s;"<x>");"upper leaves no raw tag");
@@ -136,7 +156,7 @@ f=testcommentignored():bool{
   let ctx=@($str:$str);
   let tokens=tpl.tpllex(src);
   let toks=mt tokens {$ok:t t;$err:e failret(e.msg)};
-  let out=tpl.tplrender(toks;ctx;"/tmp";@());
+  let out=tpl.tplrender(toks;ctx;wd();@());
   let s=mt out {$ok:s s;$err:e failret(e.msg)};
   let a0=chk.isfalse(str.contains(s;"comment");"a comment is not rendered");
   let a1=chk.istrue(str.contains(s;"before");"text before a comment survives");
@@ -164,7 +184,7 @@ f=testblockcollected():bool{
   let tokens=tpl.tpllex(src);
   let toks=mt tokens {$ok:t t;$err:e failret(e.msg)};
   let a0=chk.equint(toks.len;3;"a block lexes to three tokens");
-  let out=tpl.tplrender(toks;ctx;"/tmp";@());
+  let out=tpl.tplrender(toks;ctx;wd();@());
   let rendered=mt out {$ok:s true;$err:e failret(e.msg)};
   <a0&&rendered
 };
@@ -195,11 +215,11 @@ f=testlexbasic():bool{
 
 f=testrenderfilesimple():bool{
   let tktsrc="<h1>{= heading =}</h1><p>{= body =}</p>";
-  let tktpath="/tmp/test_ooke_simple.tkt";
+  let tktpath=p("/test_ooke_simple.tkt");
   let writeresult=file.write(tktpath;tktsrc);
   (mt writeresult {$ok:v 0;$err:e failret("could not write temp template")});
   let ctx=@("heading":"Welcome";"body":"Hello from ooke.");
-  let result=tpl.tplrenderfile(tktpath;ctx;"/tmp");
+  let result=tpl.tplrenderfile(tktpath;ctx;wd());
   let s=mt result {$ok:s s;$err:e failret(e.msg)};
   let a0=chk.istrue(str.contains(s;"<h1>Welcome</h1>");"renderfile substitutes the heading");
   let a1=chk.istrue(str.contains(s;"Hello from ooke.");"renderfile substitutes the body");
@@ -209,19 +229,19 @@ f=testrenderfilesimple():bool{
 
 f=testcachehit():bool{
   let tktsrc="<p>{= msg =}</p>";
-  let tktpath="/tmp/test_ooke_cache.tkt";
+  let tktpath=p("/test_ooke_cache.tkt");
   let writeresult=file.write(tktpath;tktsrc);
   (mt writeresult {$ok:v 0;$err:e failret("could not write temp template")});
   let ctx=@("msg":"cached");
   let cache0=tpl.tplcachenew();
-  let r1=tpl.tplrenderfilecached(tktpath;ctx;"/tmp";cache0);
+  let r1=tpl.tplrenderfilecached(tktpath;ctx;wd();cache0);
   let out1=mt r1 {$ok:r r.output;$err:e failret(e.msg)};
   let a0=chk.istrue(str.contains(out1;"cached");"the first cached render substitutes");
   let cache1=mt r1 {$ok:r r.cache;$err:e cache0};
   let toks=tpl.tplcacheget(cache1;tktpath);
   let hasentry=mt toks {$ok:t true;$err:e false};
   let a1=chk.istrue(hasentry;"the render populated the cache");
-  let r2=tpl.tplrenderfilecached(tktpath;ctx;"/tmp";cache1);
+  let r2=tpl.tplrenderfilecached(tktpath;ctx;wd();cache1);
   let out2=mt r2 {$ok:r r.output;$err:e failret(e.msg)};
   let a2=chk.istrue(str.contains(out2;"cached");"the cache-hit render substitutes");
   <a0&&a1&&a2
@@ -236,21 +256,21 @@ f=testcachehit():bool{
  * entry can still produce the first text.  The empty cache is the control
  * that the file really changed. *)
 f=testcacheservesstored():bool{
-  let tktpath="/tmp/test_ooke_cache_stored.tkt";
+  let tktpath=p("/test_ooke_cache_stored.tkt");
   let w1=file.write(tktpath;"<p>first {= msg =}</p>");
   (mt w1 {$ok:v 0;$err:e failret("could not write temp template")});
   let ctx=@("msg":"m");
   let cache0=tpl.tplcachenew();
-  let r1=tpl.tplrenderfilecached(tktpath;ctx;"/tmp";cache0);
+  let r1=tpl.tplrenderfilecached(tktpath;ctx;wd();cache0);
   let out1=mt r1 {$ok:r r.output;$err:e failret(e.msg)};
   let a0=chk.istrue(str.contains(out1;"first");"the first render reads the file");
   let cache1=mt r1 {$ok:r r.cache;$err:e cache0};
   let w2=file.write(tktpath;"<p>second {= msg =}</p>");
   (mt w2 {$ok:v 0;$err:e failret("could not rewrite temp template")});
-  let r2=tpl.tplrenderfilecached(tktpath;ctx;"/tmp";cache1);
+  let r2=tpl.tplrenderfilecached(tktpath;ctx;wd();cache1);
   let out2=mt r2 {$ok:r r.output;$err:e failret(e.msg)};
   let a1=chk.istrue(str.contains(out2;"first");"a render through the populated cache serves the stored tokens, not the changed file");
-  let r3=tpl.tplrenderfilecached(tktpath;ctx;"/tmp";cache0);
+  let r3=tpl.tplrenderfilecached(tktpath;ctx;wd();cache0);
   let out3=mt r3 {$ok:r r.output;$err:e failret(e.msg)};
   let a2=chk.istrue(str.contains(out3;"second");"a render through the empty cache reads the changed file");
   <a0&&a1&&a2
@@ -259,15 +279,15 @@ f=testcacheservesstored():bool{
 
 f=testpartial():bool{
   let partialsrc="<header><a href=\"/\">Home</a></header>";
-  let partialpath="/tmp/header.tkt";
+  let partialpath=p("/header.tkt");
   let pwrite=file.write(partialpath;partialsrc);
   (mt pwrite {$ok:v 0;$err:e failret("could not write partial")});
   let tktsrc="{! partial(\"header\") !}<main>{= content =}</main>";
-  let tktpath="/tmp/test_ooke_partial.tkt";
+  let tktpath=p("/test_ooke_partial.tkt");
   let twrite=file.write(tktpath;tktsrc);
   (mt twrite {$ok:v 0;$err:e failret("could not write template")});
   let ctx=@("content":"Hello from partial test.");
-  let result=tpl.tplrenderfile(tktpath;ctx;"/tmp");
+  let result=tpl.tplrenderfile(tktpath;ctx;wd());
   let s=mt result {$ok:s s;$err:e failret(e.msg)};
   let a0=chk.istrue(str.contains(s;"<header>");"the partial is included");
   let a1=chk.istrue(str.contains(s;"Home");"the partial keeps its content");
@@ -281,13 +301,13 @@ f=testpartial():bool{
  * name that escapes can read it; the nested partials/header.tkt is the
  * legitimate control that must keep working. *)
 f=trvsetup():bool{
-  let root="/tmp/test_ooke_12157";
+  let root=p("/test_ooke_12157");
   (mt file.mkdir(root) {$ok:v 0;$err:e 0});
-  (mt file.mkdir("/tmp/test_ooke_12157/templates") {$ok:v 0;$err:e 0});
-  (mt file.mkdir("/tmp/test_ooke_12157/templates/partials") {$ok:v 0;$err:e 0});
-  let w0=file.write("/tmp/test_ooke_12157/secret.tkt";"TOPSECRET");
+  (mt file.mkdir(p("/test_ooke_12157/templates")) {$ok:v 0;$err:e 0});
+  (mt file.mkdir(p("/test_ooke_12157/templates/partials")) {$ok:v 0;$err:e 0});
+  let w0=file.write(p("/test_ooke_12157/secret.tkt");"TOPSECRET");
   let a0=mt w0 {$ok:v true;$err:e failret("could not write secret.tkt")};
-  let w1=file.write("/tmp/test_ooke_12157/templates/partials/header.tkt";"<header>NESTEDOK</header>");
+  let w1=file.write(p("/test_ooke_12157/templates/partials/header.tkt");"<header>NESTEDOK</header>");
   let a1=mt w1 {$ok:v true;$err:e failret("could not write partials/header.tkt")};
   <a0&&a1
 };
@@ -295,7 +315,7 @@ f=trvsetup():bool{
 
 f=trvrender(src:$str):$str{
   let toks=mt tpl.tpllex(src) {$ok:t t;$err:e @()};
-  let out=tpl.tplrender(toks;@($str:$str);"/tmp/test_ooke_12157/templates";@());
+  let out=tpl.tplrender(toks;@($str:$str);p("/test_ooke_12157/templates");@());
   <mt out {$ok:s s;$err:e "<<REFUSED>>"}
 };
 
@@ -313,7 +333,7 @@ f=trvrefused(src:$str;what:$str):bool{
 f=testpartialtraversal():bool{
   let a0=trvsetup();
   let a1=trvrefused("a{! partial(\"../secret\") !}b";"partial(\"../secret\")");
-  let a2=trvrefused("a{! partial(\"/tmp/test_ooke_12157/secret\") !}b";"partial with an absolute path");
+  let a2=trvrefused(str.concat(str.concat("a{! partial(\"";p("/test_ooke_12157/secret"));"\") !}b");"partial with an absolute path");
   let a3=trvrefused("a{! partial(\"partials/../../secret\") !}b";"partial with a .. segment mid-name");
   let a4=trvrefused("a{! partial(\"\") !}b";"partial with an empty name");
   <a0&&a1&&a2&&a3&&a4
@@ -323,7 +343,7 @@ f=testpartialtraversal():bool{
 f=testlayouttraversal():bool{
   let a0=trvsetup();
   let a1=trvrefused("{! layout(\"../secret\") !}x";"layout(\"../secret\")");
-  let a2=trvrefused("{! layout(\"/tmp/test_ooke_12157/secret\") !}x";"layout with an absolute path");
+  let a2=trvrefused(str.concat(str.concat("{! layout(\"";p("/test_ooke_12157/secret"));"\") !}x");"layout with an absolute path");
   <a0&&a1&&a2
 };
 
@@ -343,7 +363,7 @@ f=testpartialnestedname():bool{
  * value inside <script> became code. *)
 f=cxr(src:$str;val:$str):$str{
   let toks=mt tpl.tpllex(src) {$ok:t t;$err:e @()};
-  let out=tpl.tplrender(toks;@("x":val);"/tmp";@());
+  let out=tpl.tplrender(toks;@("x":val);wd();@());
   <mt out {$ok:s s;$err:e "<<ERR>>"}
 };
 
@@ -403,9 +423,9 @@ f=testctxattr():bool{
 (* A value reached through a partial or a layout's yield is escaped for the
  * place it lands in the final page, not for where its template began. *)
 f=testctxcomposed():bool{
-  let w0=file.write("/tmp/test_ooke_12158_p.tkt";"{= x =}");
+  let w0=file.write(p("/test_ooke_12158_p.tkt");"{= x =}");
   let a0=mt w0 {$ok:v true;$err:e failret("could not write partial")};
-  let w1=file.write("/tmp/test_ooke_12158_l.tkt";"<script>var t={! yield(\"v\") !};</script>");
+  let w1=file.write(p("/test_ooke_12158_l.tkt");"<script>var t={! yield(\"v\") !};</script>");
   let a1=mt w1 {$ok:v true;$err:e failret("could not write layout")};
   let a2=cxeq("<script>var p={! partial(\"test_ooke_12158_p\") !};</script>";"1;alert(1)";"<script>var p=\"1\\u003Balert\\u00281\\u0029\";</script>";"a value in a partial is escaped for the script it lands in");
   let a3=cxeq("{! layout(\"test_ooke_12158_l\") !}{! block(\"v\") !}{= x =}{! end !}";"1;alert(1)";"<script>var t=\"1\\u003Balert\\u00281\\u0029\";</script>";"a value in a block is escaped for where the layout yields it");
@@ -416,7 +436,7 @@ f=testctxcomposed():bool{
 (* A partial that includes itself is refused with an error once nesting
  * passes 32 levels; before 121.58 it recursed until the stack ran out. *)
 f=testpartialselfinclude():bool{
-  let w0=file.write("/tmp/test_ooke_12158_self.tkt";"x{! partial(\"test_ooke_12158_self\") !}");
+  let w0=file.write(p("/test_ooke_12158_self.tkt");"x{! partial(\"test_ooke_12158_self\") !}");
   let a0=mt w0 {$ok:v true;$err:e failret("could not write partial")};
   let a1=chk.eqstr(cxr("{! partial(\"test_ooke_12158_self\") !}";"");"<<ERR>>";"a self-including partial is refused with an error");
   <a0&&a1
@@ -428,7 +448,7 @@ f=testpartialselfinclude():bool{
  * file is not missing and still renders as nothing (the negative control). *)
 f=testpartialmissing():bool{
   let a0=trvsetup();
-  let w0=file.write("/tmp/test_ooke_12157/templates/partials/empty.tkt";"");
+  let w0=file.write(p("/test_ooke_12157/templates/partials/empty.tkt");"");
   let a1=mt w0 {$ok:v true;$err:e failret("could not write partials/empty.tkt")};
   let a2=chk.eqstr(trvrender("a{! partial(\"nosuch\") !}b");"<<REFUSED>>";"a missing partial is an error, not an empty string");
   let a3=chk.eqstr(trvrender("a{! partial(\"partials/nosuch\") !}b");"<<REFUSED>>";"a missing nested partial is an error");
@@ -450,34 +470,34 @@ f=testpartialmissing():bool{
  * readable template renders through both, and a cache hit serves the cached
  * tokens without the file. *)
 f=testcachedmissing():bool{
-  let root="/tmp/test_ooke_12163";
+  let root=p("/test_ooke_12163");
   (mt file.mkdir(root) {$ok:v 0;$err:e 0});
-  let w0=file.write("/tmp/test_ooke_12163/good.tkt";"<p>CACHEDGOOD</p>");
+  let w0=file.write(p("/test_ooke_12163/good.tkt");"<p>CACHEDGOOD</p>");
   let a0=mt w0 {$ok:v true;$err:e failret("could not write good.tkt")};
   let c0=tpl.tplcachenew();
-  let e1=tpl.tplrenderfilecached("/tmp/test_ooke_12163/nosuchrender.tkt";@($str:$str);root;c0);
+  let e1=tpl.tplrenderfilecached(p("/test_ooke_12163/nosuchrender.tkt");@($str:$str);root;c0);
   let a1=chk.istrue(mt e1 {$ok:v false;$err:e true};"tplrenderfilecached: a missing file is an error");
-  let e3=tpl.tplcacheget(c0;"/tmp/test_ooke_12163/nosuchget.tkt");
+  let e3=tpl.tplcacheget(c0;p("/test_ooke_12163/nosuchget.tkt"));
   let a3=chk.istrue(mt e3 {$ok:t false;$err:e true};"tplcacheget: a missing file is an error");
-  let haslinks=file.exists("/tmp/test_ooke_12163/linkrender.tkt")&&file.exists("/tmp/test_ooke_12163/linkget.tkt");
+  let haslinks=file.exists(p("/test_ooke_12163/linkrender.tkt"))&&file.exists(p("/test_ooke_12163/linkget.tkt"));
   let a2=mut.true;
   let a4=mut.true;
   if(haslinks){
-    let e2=tpl.tplrenderfilecached("/tmp/test_ooke_12163/linkrender.tkt";@($str:$str);root;c0);
+    let e2=tpl.tplrenderfilecached(p("/test_ooke_12163/linkrender.tkt");@($str:$str);root;c0);
     a2=chk.istrue(mt e2 {$ok:v false;$err:e true};"tplrenderfilecached: an unreadable file is an error");
-    let e4=tpl.tplcacheget(c0;"/tmp/test_ooke_12163/linkget.tkt");
+    let e4=tpl.tplcacheget(c0;p("/test_ooke_12163/linkget.tkt"));
     a4=chk.istrue(mt e4 {$ok:t false;$err:e true};"tplcacheget: an unreadable file is an error")
   }el{
     (io.println("SKIP 121.63 unreadable-file cases: no symlink fixtures (test/template/cached_log.sh makes them)"))
   };
-  let r1=tpl.tplrenderfilecached("/tmp/test_ooke_12163/good.tkt";@($str:$str);root;c0);
+  let r1=tpl.tplrenderfilecached(p("/test_ooke_12163/good.tkt");@($str:$str);root;c0);
   let a5=chk.eqstr(mt r1 {$ok:v v.output;$err:e "<<ERR>>"};"<p>CACHEDGOOD</p>";"control: a readable template renders through the cache");
   let c1=mt r1 {$ok:v v.cache;$err:e c0};
   (* delete the file: a hit must come from the cache, not the disk *)
-  (mt file.delete("/tmp/test_ooke_12163/good.tkt") {$ok:v 0;$err:e 0});
-  let r2=tpl.tplrenderfilecached("/tmp/test_ooke_12163/good.tkt";@($str:$str);root;c1);
+  (mt file.delete(p("/test_ooke_12163/good.tkt")) {$ok:v 0;$err:e 0});
+  let r2=tpl.tplrenderfilecached(p("/test_ooke_12163/good.tkt");@($str:$str);root;c1);
   let a6=chk.eqstr(mt r2 {$ok:v v.output;$err:e "<<ERR>>"};"<p>CACHEDGOOD</p>";"control: a cache hit renders without the file");
-  let r3=tpl.tplcacheget(c1;"/tmp/test_ooke_12163/good.tkt");
+  let r3=tpl.tplcacheget(c1;p("/test_ooke_12163/good.tkt"));
   let a7=chk.istrue(mt r3 {$ok:t true;$err:e false};"control: tplcacheget serves a cached entry");
   <a0&&a1&&a2&&a3&&a4&&a5&&a6&&a7
 };
@@ -492,7 +512,7 @@ f=testcachedmissing():bool{
  * and every known directive, still render. *)
 f=dirsetup():bool{
   let a0=trvsetup();
-  let w0=file.write("/tmp/test_ooke_12157/templates/z112base.tkt";"<title>{! yield(\"title\") !}</title><main>{! yield(\"body\") !}</main>");
+  let w0=file.write(p("/test_ooke_12157/templates/z112base.tkt");"<title>{! yield(\"title\") !}</title><main>{! yield(\"body\") !}</main>");
   let a1=mt w0 {$ok:v true;$err:e failret("could not write z112base.tkt")};
   <a0&&a1
 };
@@ -500,7 +520,7 @@ f=dirsetup():bool{
 
 f=dirrender(src:$str):$str{
   let toks=mt tpl.tpllex(src) {$ok:t t;$err:e @()};
-  let out=tpl.tplrender(toks;@("k":"v");"/tmp/test_ooke_12157/templates";@());
+  let out=tpl.tplrender(toks;@("k":"v");p("/test_ooke_12157/templates");@());
   <mt out {$ok:s s;$err:e "<<ERR>>"}
 };
 
@@ -534,7 +554,7 @@ f=testdirectiveunclosed():bool{
 
 f=testdirectivecontrols():bool{
   let a0=dirsetup();
-  let w0=file.write("/tmp/test_ooke_12157/templates/z112part.tkt";"[P]");
+  let w0=file.write(p("/test_ooke_12157/templates/z112part.tkt");"[P]");
   let a1=mt w0 {$ok:v true;$err:e failret("could not write z112part.tkt")};
   let a2=chk.eqstr(dirrender("{! layout(\"z112base\") !}{! block(\"title\") !}T1{! end !}{! block(\"body\") !}BODY{! end !}");"<title>T1</title><main>BODY</main>";"control: closed blocks under a layout render (O-4 control.tkt)");
   let a3=chk.eqstr(dirrender("A{! var(\"k\") !}B");"AvB";"control: var renders");
@@ -552,7 +572,7 @@ f=testdirectivecontrols():bool{
 f=unclrender(src:$str):$str{
   let toks=mt tpl.tpllex(src) {$ok:t t;$err:e @()};
   let ctx=@("x":"X");
-  <mt tpl.tplrender(toks;ctx;"/tmp";@()) {$ok:s s;$err:e "<<ERR>>"}
+  <mt tpl.tplrender(toks;ctx;wd();@()) {$ok:s s;$err:e "<<ERR>>"}
 };
 
 
@@ -570,6 +590,7 @@ f=testlexunclosedtag():bool{
 
 
 f=main():i64{
+  (mt file.mkdir(wd()) {$ok:v 0;$err:e 0});
   let r0=testrawpassthrough();
   let r1=testexprsimple();
   let r2=testexprmissingkey();

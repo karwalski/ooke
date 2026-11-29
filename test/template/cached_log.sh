@@ -20,6 +20,7 @@ ROOT=$(pwd)
 
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/ooke-tplcache.XXXXXX") || exit 2
 trap 'rm -rf "$tmp"' EXIT INT TERM
+WORK=$tmp/work
 
 pass=0; fail=0
 ok()  { printf '  PASS %s\n' "$1"; pass=$((pass+1)); }
@@ -27,20 +28,26 @@ bad() { printf '  FAIL %s\n' "$1"; fail=$((fail+1)); }
 
 echo "=== the cached render path logs a missing or unreadable template (121.63) ==="
 
-# The unit test's fixed directory (test_template.tk testcachedmissing).
-D=/tmp/test_ooke_12163
+# The unit test's directory (test_template.tk testcachedmissing), under the
+# work directory this run passes it in OOKE_TEST_TMP.
+D=$WORK/test_ooke_12163
 mkdir -p "$D" || exit 2
 echo 'OUTSIDE' >"$D/linktarget.txt"
 ln -sf "$D/linktarget.txt" "$D/linkrender.tkt"
 ln -sf "$D/linktarget.txt" "$D/linkget.tkt"
 
-if ! test/run_tests.sh template >"$tmp/build.log" 2>&1; then
+# 127.590: this run builds its own test_template in $tmp/bin and runs it over
+# its own fixtures in $tmp/work: test-run and the other template harness run
+# the same binary at the same time under make -j, and shared copies let one
+# run rewrite the other's template between two renders.
+mkdir -p "$tmp/bin" || exit 2
+if ! OOKE_TEST_BIN_DIR="$tmp/bin" test/run_tests.sh template >"$tmp/build.log" 2>&1; then
   bad "test/run_tests.sh template failed"; tail -8 "$tmp/build.log" | sed 's/^/       /'
 fi
-exe=$ROOT/build/testbin/test_template
+exe=$tmp/bin/test_template
 [ -x "$exe" ] || { bad "no test binary at $exe"; echo "  $pass passed, $fail failed"; exit 1; }
 
-"$exe" >"$tmp/out" 2>"$tmp/err"; rc=$?
+OOKE_TEST_TMP="$WORK" "$exe" >"$tmp/out" 2>"$tmp/err"; rc=$?
 [ "$rc" = "0" ] && ok "test_template exits 0 with the fixtures in place" \
   || { bad "test_template exited $rc"; grep 'FAIL' "$tmp/out" "$tmp/err" | head -6 | sed 's/^/       /'; }
 grep -q 'SKIP 121.63' "$tmp/out" "$tmp/err" \
