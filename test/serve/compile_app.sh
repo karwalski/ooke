@@ -36,6 +36,7 @@ case $BIN in /*) ;; *) BIN=$ROOT/$BIN ;; esac
 command -v curl >/dev/null 2>&1 || { echo "error: curl is required" >&2; exit 2; }
 command -v python3 >/dev/null 2>&1 || { echo "error: python3 is required (it holds the port for the bind test)" >&2; exit 2; }
 . "$ROOT/test/support/freeport.sh"
+. "$ROOT/test/support/compilelog.sh"
 
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/ooke-compile.XXXXXX") || exit 2
 pid=""; holder=""
@@ -82,7 +83,7 @@ if (cd "$tmp" && "$BIN" compile proj) >"$tmp/compile.out" 2>&1; then
   ok "compile: ooke compile exits 0 (run from the project's parent)"
 else
   bad "compile: ooke compile exited non-zero"
-  grep -v 'override-module\|warning generated' "$tmp/compile.out" | tail -8 | sed 's/^/       /'
+  compilefail "$tmp/compile.out"
 fi
 app=$proj/build/testproj
 if [ -x "$app" ]; then ok "compile: build/testproj written"; else bad "compile: no build/testproj"; fi
