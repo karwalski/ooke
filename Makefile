@@ -83,7 +83,7 @@ OOKE_TKI := $(addprefix $(IFACE_DIR)/,$(addsuffix .tki,$(ALL_MODS)))
 MAIN_LL  := $(SRC)/main.ll
 
 # ── Rules ─────────────────────────────────────────────────────────────────
-.PHONY: all dev clean interfaces check test test-check test-run test-cwd test-serve-cwd test-serve-logs test-compile-app test-many-pages test-serve-host test-static-mount test-install-compile test-run-cli test-deps test-cli-contract test-own-pages test-serve-tls-workers test-tplerr test-api-json test-tplcache-log test-tpldirective-log test-companions test-repair-exit test-version-source test-gen-scaffold test-dynamic-outdir test-asset-copy test-notfound-write test-support-check print-build-vars
+.PHONY: all dev clean interfaces check test test-check test-run test-cwd test-serve-cwd test-serve-logs test-compile-app test-many-pages test-serve-host test-static-mount test-install-compile test-compile-childfail test-run-cli test-deps test-cli-contract test-own-pages test-serve-tls-workers test-tplerr test-api-json test-tplcache-log test-tpldirective-log test-companions test-repair-exit test-version-source test-gen-scaffold test-dynamic-outdir test-asset-copy test-notfound-write test-support-check print-build-vars
 
 all:
 	@$(MAKE) --no-print-directory check-versions
@@ -287,7 +287,7 @@ ASSERT_INC := test/support
 # `make: *** No rule to make target 'test/support/ookeassert.tk'` before a
 # single test ran — a message that names the file but not the cause or the
 # cure.  Stop here instead, by name.  Cheap enough to run every time.
-TEST_SUPPORT_FILES := $(ASSERT_SRC) test/support/freeport.sh
+TEST_SUPPORT_FILES := $(ASSERT_SRC) test/support/freeport.sh test/support/compilelog.sh
 
 test-support-check:
 	@missing=""; \
@@ -360,7 +360,7 @@ check: test-support-check $(ASSERT_TKI) $(SRC)/_handlers.tk $(SRC)/_floor.tk $(P
 	[ "$$fail" = "0" ]
 
 # Test targets
-test: check-versions check $(BIN) test-check test-run test-cwd test-serve-cwd test-serve-logs test-compile-app test-many-pages test-serve-host test-static-mount test-install-compile test-run-cli test-deps test-cli-contract test-own-pages test-serve-tls-workers test-tplerr test-api-json test-tplcache-log test-tpldirective-log test-companions test-repair-exit test-version-source test-gen-scaffold test-dynamic-outdir test-asset-copy test-notfound-write
+test: check-versions check $(BIN) test-check test-run test-cwd test-serve-cwd test-serve-logs test-compile-app test-many-pages test-serve-host test-static-mount test-install-compile test-compile-childfail test-run-cli test-deps test-cli-contract test-own-pages test-serve-tls-workers test-tplerr test-api-json test-tplcache-log test-tpldirective-log test-companions test-repair-exit test-version-source test-gen-scaffold test-dynamic-outdir test-asset-copy test-notfound-write
 
 # test-cwd — story 134.25: `ooke build <path>` from a parent, a sibling and an
 # unrelated directory must write the same site, into the project, as a build
@@ -489,6 +489,13 @@ test-static-mount: $(BIN)
 # run from a directory holding no checkout; the binary-only layout is the control.
 test-install-compile: $(BIN)
 	@TOKE_ROOT=$(TOKE_ROOT) TKC=$(TKC) sh test/serve/install_compile.sh ./$(BIN)
+
+# test-compile-childfail — story 127.593: when make (or the toolchain under
+# it, or the Makefile generator) fails, `ooke compile` logs the child's stderr
+# at error and names its exit status or terminating signal; fakes on PATH fail
+# each way (status, silent, SIGKILL, SIGTERM, generator, a failed link).
+test-compile-childfail: $(BIN)
+	@TOKE_ROOT=$(TOKE_ROOT) TKC=$(TKC) sh test/serve/compile_childfail.sh ./$(BIN)
 
 # test-run-cli — story 134.45: `ooke run` exits 0 for a program that exits 0,
 # with the program's own status when it fails, and non-zero on a compile

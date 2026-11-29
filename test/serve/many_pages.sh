@@ -29,6 +29,7 @@ set -u
 cd "$(dirname "$0")/../.." || exit 2
 ROOT=$(pwd)
 . "$ROOT/test/support/freeport.sh"   # story 127.560: ports are checked free, not derived from $$
+. "$ROOT/test/support/compilelog.sh"   # story 127.593: a failed compile shows make's stderr
 BIN=${1:-$ROOT/ooke-toke}
 NPAGES=${2:-40}
 case $BIN in /*) ;; *) BIN=$ROOT/$BIN ;; esac
@@ -68,7 +69,7 @@ if (cd "$tmp" && "$BIN" compile big) >"$tmp/compile.out" 2>&1; then
   ok "compile: ooke compile exits 0 for $NPAGES pages"
 else
   bad "compile: ooke compile exited non-zero for $NPAGES pages"
-  grep -E 'error|E9010' "$tmp/compile.out" | grep -v 'warning generated' | head -4 | cut -c1-240 | sed 's/^/       /'
+  compilefail "$tmp/compile.out"
 fi
 
 nimp=$(grep -c '^i=' "$proj/_handlers.tk" 2>/dev/null || echo 0)

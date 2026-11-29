@@ -32,6 +32,7 @@ TOKE_ROOT=$(cd "$TOKE_ROOT" 2>/dev/null && pwd) || { echo "error: no toke checko
 TKC_SRC=${TKC:-$TOKE_ROOT/toke}
 [ -x "$TKC_SRC" ] || { echo "error: no tkc at $TKC_SRC" >&2; exit 2; }
 
+. "$ROOT/test/support/compilelog.sh"   # story 127.593: a failed compile shows make's stderr
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/ooke-install.XXXXXX") || exit 2
 trap 'chmod -R u+w "$tmp" 2>/dev/null; rm -rf "$tmp"' EXIT INT TERM
 
@@ -93,7 +94,7 @@ if (cd "$work" && "$new/bin/ooke" compile p1) >"$tmp/new.out" 2>&1; then
   ok "installed: ooke compile exits 0 from a directory with no checkout"
 else
   bad "installed: ooke compile exited non-zero"
-  grep -v 'override-module\|warning generated' "$tmp/new.out" | tail -8 | sed 's/^/       /'
+  compilefail "$tmp/new.out"
 fi
 if [ -x "$work/p1/build/testproj" ]; then ok "installed: build/testproj written"; else bad "installed: no build/testproj"; fi
 after=$(cd "$new/libexec" 2>/dev/null && find . -type f | sort | xargs cksum 2>/dev/null)

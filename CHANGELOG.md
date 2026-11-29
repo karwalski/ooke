@@ -8,6 +8,26 @@ been published; see `docs/RELEASING.md`. Story numbers are toke's tracker
 
 ### Fixed
 
+- **`ooke compile` says how a failed build failed.** When make (and through
+  it the toolchain) or the Makefile generator failed, `ooke compile` logged
+  `compilation failed` alone, with make's stderr at info. It now logs the
+  child's stderr at error and one error line naming the command and how it
+  ended, with the same facts as `command` and `status`/`signal` fields:
+  `compilation failed: make -f Makefile.serve exited with status 2`, `... was
+  killed by signal 9 (SIGKILL)`, and `; it wrote nothing to stderr` when it
+  wrote nothing. A child that cannot be started at all is logged at error
+  with std.process's reason (`cannot run sh <script>: not found`) instead
+  of `failed to run ...` at info. The tests that run `ooke compile` (`compile_app.sh`,
+  `install_compile.sh`, `many_pages.sh`) used to drop every log line matching
+  clang's `-Woverride-module` warnings, and make's stderr is one such line,
+  so a failed build's reason never reached the test log: under two
+  concurrent `make -j6 test` runs, `test-install-compile` once failed showing
+  nothing after the link line. They now show the failure through
+  `test/support/compilelog.sh`, which drops the warnings line by line.
+  The failure did not recur in 22 runs (11 rounds of two concurrent
+  `make -j6 test`) or in 24 `install_compile.sh` runs, 8 at a time; if it
+  does, the log now says why. New `make test-compile-childfail` fails make, the generator and the link
+  with fakes on PATH and checks each is named. (toke 127.593)
 - **Two checkouts running the suite at once no longer share unit-test
   fixtures.** Eight unit tests (`test_config`, `test_cli`, `test_build`,
   `test_run`, `test_serve`, `test_repair`, `test_store`, `test_validate`) wrote
