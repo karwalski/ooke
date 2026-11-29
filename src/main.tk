@@ -41,6 +41,61 @@ f=genscript():$str{
   <""
 };
 
+(* Story 127.593. A child of `ooke compile` (the Makefile generator, make,
+   and through make the toolchain) that fails must say how. "compilation
+   failed" alone, with make's stderr logged at info and only when non-empty,
+   left a failed link under load with no reason in the log. process.wait
+   returns the exit status, or minus the signal number for a child killed by
+   a signal (std.process record_status); -1 is also its answer when the wait
+   itself fails, so -1 names both. *)
+f=signame(sig:i64):$str{
+  if(sig==1){<"SIGHUP"}el{};
+  if(sig==2){<"SIGINT"}el{};
+  if(sig==3){<"SIGQUIT"}el{};
+  if(sig==4){<"SIGILL"}el{};
+  if(sig==6){<"SIGABRT"}el{};
+  if(sig==8){<"SIGFPE"}el{};
+  if(sig==9){<"SIGKILL"}el{};
+  if(sig==11){<"SIGSEGV"}el{};
+  if(sig==13){<"SIGPIPE"}el{};
+  if(sig==14){<"SIGALRM"}el{};
+  if(sig==15){<"SIGTERM"}el{};
+  <""
+};
+
+f=childstatus(code:i64):$str{
+  if(code>0){<str.concat("exited with status ";str.fromint(code))}el{};
+  if(code==-1){<"ended with process.wait -1: killed by signal 1 (SIGHUP), or the wait itself failed"}el{};
+  let sig=0-code;
+  let nm=signame(sig);
+  if(str.len(nm)>0){
+    <str.join("";@("was killed by signal ";str.fromint(sig);" (";nm;")"))
+  }el{};
+  <str.concat("was killed by signal ";str.fromint(sig))
+};
+
+f=quietnote(base:$str;quiet:bool):$str{
+  if(quiet){<str.concat(base;"; it wrote nothing to stderr")}el{};
+  <base
+};
+
+(* Logs the failed child's stderr (at error, so it is never filtered with
+   the info lines), then one error line naming the command, how it ended,
+   and whether it wrote anything, with the same facts as fields. Returns 1,
+   the exit status of `ooke compile`. *)
+f=childfailed(what:$str;cmd:$str;code:i64;errtext:$str):i64{
+  if(str.len(errtext)>0){(log.error(errtext;@(@("command";cmd);@("stream";"stderr"))))}el{};
+  let how=childstatus(code);
+  let base=str.join("";@(what;": ";cmd;" ";how));
+  let msg=quietnote(base;str.len(errtext)==0);
+  if(code<-1){
+    (log.error(msg;@(@("command";cmd);@("signal";str.fromint(0-code)))))
+  }el{
+    (log.error(msg;@(@("command";cmd);@("status";str.fromint(code)))))
+  };
+  <1
+};
+
 f=main():i64{
   let count=args.count() as i64;
   if(count==1){
@@ -124,12 +179,10 @@ f=main():i64{
                    result; matching it with $ok/$err arms compiled and always
                    took the $err arm, so this reported "Makefile generation
                    failed" for every project, and the same for make. *)
-                let genexit=process.wait(genh);
+                let genexit=process.wait(genh) as i64;
                 if(!(genexit==0)){
                   let generr=mt process.stderr(genh) {$ok:v v;$err:e ""};
-                  if(str.len(generr)>0){(log.error(generr;@()))}el{};
-                  (log.error(str.concat("Makefile generation failed: ";gen);@()));
-                  <1
+                  <childfailed("Makefile generation failed";str.concat("sh ";gen);genexit;generr)
                 }el{};
                 (log.info("building with make -f Makefile.serve";@()));
                 let makeh=mt process.spawn(@("make";"-f";"Makefile.serve";"-C";compilepath)) {$ok:v v;$err:e 0};
@@ -137,15 +190,14 @@ f=main():i64{
                   (log.info("failed to run make";@()));
                   <1
                 }el{};
-                let makeexit=process.wait(makeh);
+                let makeexit=process.wait(makeh) as i64;
                 let makeout=mt process.stdout(makeh) {$ok:v v;$err:e ""};
                 let makeerr=mt process.stderr(makeh) {$ok:v v;$err:e ""};
                 if(str.len(makeout)>0){(log.info(makeout;@()))}el{};
-                if(str.len(makeerr)>0){(log.info(makeerr;@()))}el{};
                 if(!(makeexit==0)){
-                  (log.error("compilation failed";@()));
-                  <1
+                  <childfailed("compilation failed";"make -f Makefile.serve";makeexit;makeerr)
                 }el{};
+                if(str.len(makeerr)>0){(log.info(makeerr;@()))}el{};
                 (log.info("compile complete";@()));
                 <0
               }el{
