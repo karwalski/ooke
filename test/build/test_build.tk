@@ -50,7 +50,7 @@ f=testslugpageisadynamicpage():bool{
 (* routerscan is what sets the flag; assert it really does for pages/api/**, so
    the predicates above are being fed the value the scanner produces. *)
 f=testscannerflagsapiroutes():bool{
-  let tmp="/tmp/test_build_13424_scan";
+  let tmp=chk.tmppath("test_build_13424_scan");
   let mk0=mt file.mkdir(tmp) {$ok:v true;$err:e false};
   let mk1=mt file.mkdir(str.concat(tmp;"/api")) {$ok:v true;$err:e false};
   let w0=mt file.write(str.concat(tmp;"/index.tk");"m=pages.index;\n") {$ok:v true;$err:e false};
@@ -118,15 +118,15 @@ f=testminifynoop():bool{
 
 f=testinlinecssnolink():bool{
   let html="<html><body>no stylesheet here</body></html>";
-  let out=build.buildinlinecss(html;"/tmp/test_build_tpls");
+  let out=build.buildinlinecss(html;chk.tmppath("test_build_tpls"));
   <chk.eqstr(out;html;"inlinecss no-op without a link tag")
 };
 
 f=testinlinecssinlines():bool{
-  let dir="/tmp/test_build_css";
+  let dir=chk.tmppath("test_build_css");
   let mkr=mt file.mkdir(dir) {$ok:v true;$err:e false};
   if(mkr==false){<false};
-  let cssw=mt file.write("/tmp/test_build_css/style.css";"body{color:red}") {$ok:v true;$err:e false};
+  let cssw=mt file.write(chk.tmppath("test_build_css/style.css");"body{color:red}") {$ok:v true;$err:e false};
   if(cssw==false){<false};
   let html="<head><link rel=\"stylesheet\" href=\"style.css\"></head>";
   let out=build.buildinlinecss(html;dir);
@@ -138,7 +138,7 @@ f=testinlinecssinlines():bool{
 
 f=testinlinecssmissingfile():bool{
   let html="<head><link rel=\"stylesheet\" href=\"missing.css\"></head>";
-  let out=build.buildinlinecss(html;"/tmp/test_build_nodir");
+  let out=build.buildinlinecss(html;chk.tmppath("test_build_nodir"));
   <chk.eqstr(out;html;"inlinecss no-op when the css file is missing")
 };
 

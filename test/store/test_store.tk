@@ -116,10 +116,10 @@ f=testsqlcreateinjection():bool{
 };
 
 f=teststoreallempty():bool{
-  let mkresult=file.mkdir("/tmp/test_store_empty/posts");
+  let mkresult=file.mkdir(chk.tmppath("test_store_empty/posts"));
   let mkok=mt mkresult {$ok:v true;$err:e true};
   if(mkok==false){<false};
-  let result=store.storeall("/tmp/test_store_empty";"posts";"flat");
+  let result=store.storeall(chk.tmppath("test_store_empty");"posts";"flat");
   let ok=mt result {$ok:v true;$err:e false};
   if(ok==false){<false};
   let col=mt result {$ok:v v;$err:e @($content)};
@@ -127,12 +127,12 @@ f=teststoreallempty():bool{
 };
 
 f=teststoreallflat():bool{
-  let mkresult=file.mkdir("/tmp/test_store_flat/pages");
+  let mkresult=file.mkdir(chk.tmppath("test_store_flat/pages"));
   let mkok=mt mkresult {$ok:v true;$err:e true};
   if(mkok==false){<false};
-  let wr=mt file.write("/tmp/test_store_flat/pages/about.md";"---\nslug: about\ntitle: About\n---\nAbout body\n") {$ok:v true;$err:e false};
+  let wr=mt file.write(chk.tmppath("test_store_flat/pages/about.md");"---\nslug: about\ntitle: About\n---\nAbout body\n") {$ok:v true;$err:e false};
   if(wr==false){<false};
-  let result=store.storeall("/tmp/test_store_flat";"pages";"flat");
+  let result=store.storeall(chk.tmppath("test_store_flat");"pages";"flat");
   let col=mt result {$ok:v v;$err:e @($content)};
   let a0=chk.equint(col.len;1;"storeall flat count");
   if(a0==false){<false};
