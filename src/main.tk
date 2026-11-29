@@ -96,6 +96,16 @@ f=childfailed(what:$str;cmd:$str;code:i64;errtext:$str):i64{
   <1
 };
 
+(* Why a spawn failed, from std.process's error (127.593: a failed spawn
+   was logged at info as "failed to run ..." with the reason dropped). *)
+f=spawnwhy(e:$processerr):$str{
+  <mt e {
+    $notfound:m str.concat("not found: ";m);
+    $permission:m str.concat("permission denied: ";m);
+    $io:m str.concat("i/o error: ";m)
+  };
+};
+
 f=main():i64{
   let count=args.count() as i64;
   if(count==1){
@@ -170,9 +180,11 @@ f=main():i64{
                   (log.error("cannot find scripts/gen_app_makefile.sh beside the ooke binary; set OOKE_ROOT to the ooke checkout";@()));
                   <1
                 }el{};
-                let genh=mt process.spawn(@("sh";gen;compilepath)) {$ok:v v;$err:e 0};
+                let genres=process.spawn(@("sh";gen;compilepath));
+                let genh=mt genres {$ok:v v;$err:e 0};
                 if(genh==0){
-                  (log.info("failed to run gen_app_makefile.sh";@()));
+                  let genwhy=mt genres {$ok:v "";$err:e spawnwhy(e)};
+                  (log.error(str.join("";@("Makefile generation failed: cannot run sh ";gen;": ";genwhy));@(@("command";str.concat("sh ";gen)))));
                   <1
                 }el{};
                 (* Story 134.44. process.wait returns a plain i32, not a
@@ -185,9 +197,11 @@ f=main():i64{
                   <childfailed("Makefile generation failed";str.concat("sh ";gen);genexit;generr)
                 }el{};
                 (log.info("building with make -f Makefile.serve";@()));
-                let makeh=mt process.spawn(@("make";"-f";"Makefile.serve";"-C";compilepath)) {$ok:v v;$err:e 0};
+                let makeres=process.spawn(@("make";"-f";"Makefile.serve";"-C";compilepath));
+                let makeh=mt makeres {$ok:v v;$err:e 0};
                 if(makeh==0){
-                  (log.info("failed to run make";@()));
+                  let makewhy=mt makeres {$ok:v "";$err:e spawnwhy(e)};
+                  (log.error(str.concat("compilation failed: cannot run make -f Makefile.serve: ";makewhy);@(@("command";"make -f Makefile.serve"))));
                   <1
                 }el{};
                 let makeexit=process.wait(makeh) as i64;

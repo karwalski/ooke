@@ -19,6 +19,9 @@
 #   sigterm   the same with SIGTERM: "killed by signal 15 (SIGTERM)"
 #   gen       scripts/gen_app_makefile.sh exits 4 (a fake OOKE_ROOT): "Makefile
 #             generation failed: sh <script> exited with status 4"
+#   nospawn   no `sh` on PATH: "Makefile generation failed: cannot run sh
+#             <script>: not found" (a failed spawn used to be logged at info
+#             with its reason dropped)
 #   linker    the real build, with a fake `clang` that fails the link and says
 #             why: make's status (2) is named and the linker's own stderr is
 #             in the log -- the failure the story could not see
@@ -112,6 +115,13 @@ compile gen "$tmp/nobin" "$tmp/fakeroot"
 expect gen \
   "Makefile generation failed: sh $tmp/fakeroot/scripts/gen_app_makefile.sh exited with status 4" \
   'fakegen: cannot read ooke.toml'
+
+# No `sh` on PATH: the generator cannot be spawned at all.
+rm -rf "$tmp/nospawn"; cp -R "$ROOT/testproj" "$tmp/nospawn"
+(cd "$tmp" && PATH="$tmp/nobin" OOKE_ROOT="$ROOT" "$BIN" compile nospawn) >"$tmp/nospawn.out" 2>&1
+rc=$?
+expect nospawn \
+  "Makefile generation failed: cannot run sh $ROOT/scripts/gen_app_makefile.sh: not found"
 
 # The real build. The fake clang fails only the final link (-o build/<app>).
 mkdir -p "$tmp/f_clang"

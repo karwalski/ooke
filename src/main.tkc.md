@@ -1,6 +1,6 @@
 ---
 source_file: "main.tk"
-source_hash: "2fffd4773c2bba4686b4a372fe2b04ffbfeed055529df0fb5ae12e13607fa8f6"
+source_hash: "d27f1a95182ac172930b04c1a8b6b45950357b2206858d80636052b1c40ebbfb"
 compiler_version: "3.0.0"
 generated_at: "2026-10-01T00:00:00Z"
 format_version: "1.0"
@@ -112,6 +112,12 @@ info).
    `signal=<n>` (killed, `code < -1`) or `status=<code>`.
 3. Return 1.
 
+### `spawnwhy(e: $processerr): $str`
+
+**Purpose:** Why `process.spawn` failed, from its error: `not found: <m>`,
+`permission denied: <m>` or `i/o error: <m>` (127.593; a failed spawn used to
+be logged at info with the reason dropped).
+
 ### `main(): i64`
 
 **Purpose:** Parse argv and dispatch to the matching command, returning that
@@ -139,13 +145,14 @@ command's exit code (0 success, non-zero failure).
 
 1. Log `generating app build for <path>`; `gen = genscript()`. If empty, log
    an error naming the script and `OOKE_ROOT`, exit 1.
-2. `process.spawn(@("sh"; gen; path))`; a spawn failure (handle `0`) logs
-   `failed to run gen_app_makefile.sh`, exit 1.
+2. `process.spawn(@("sh"; gen; path))`; a spawn failure logs at error
+   `Makefile generation failed: cannot run sh <gen>: <spawnwhy>`, exit 1.
 3. `process.wait` (a plain `i32`, story 134.44 — it used to be matched with
    `$ok`/`$err` arms, which always took `$err`). Non-zero: return
    `childfailed("Makefile generation failed"; "sh <gen>"; code; stderr)`.
-4. `process.spawn(@("make"; "-f"; "Makefile.serve"; "-C"; path))`; spawn
-   failure logs `failed to run make`, exit 1.
+4. `process.spawn(@("make"; "-f"; "Makefile.serve"; "-C"; path))`; a spawn
+   failure logs at error `compilation failed: cannot run make -f
+   Makefile.serve: <spawnwhy>`, exit 1.
 5. Wait; log make's stdout at info. Non-zero exit: return
    `childfailed("compilation failed"; "make -f Makefile.serve"; code; stderr)`
    (127.593), so the error names make's status or signal and carries its
