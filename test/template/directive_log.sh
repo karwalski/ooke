@@ -17,6 +17,7 @@ ROOT=$(pwd)
 
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/ooke-tpldir.XXXXXX") || exit 2
 trap 'rm -rf "$tmp"' EXIT INT TERM
+WORK=$tmp/work
 
 pass=0; fail=0
 ok()  { printf '  PASS %s\n' "$1"; pass=$((pass+1)); }
@@ -24,13 +25,18 @@ bad() { printf '  FAIL %s\n' "$1"; fail=$((fail+1)); }
 
 echo "=== an unknown directive, a stray end and an unclosed block are logged errors (138.29) ==="
 
-if ! test/run_tests.sh template >"$tmp/build.log" 2>&1; then
+# 127.590: this run builds its own test_template in $tmp/bin and runs it over
+# its own fixtures in $tmp/work: test-run and the other template harness run
+# the same binary at the same time under make -j, and shared copies let one
+# run rewrite the other's template between two renders.
+mkdir -p "$tmp/bin" "$WORK" || exit 2
+if ! OOKE_TEST_BIN_DIR="$tmp/bin" test/run_tests.sh template >"$tmp/build.log" 2>&1; then
   bad "test/run_tests.sh template failed"; tail -8 "$tmp/build.log" | sed 's/^/       /'
 fi
-exe=$ROOT/build/testbin/test_template
+exe=$tmp/bin/test_template
 [ -x "$exe" ] || { bad "no test binary at $exe"; echo "  $pass passed, $fail failed"; exit 1; }
 
-"$exe" >"$tmp/out" 2>"$tmp/err"; rc=$?
+OOKE_TEST_TMP="$WORK" "$exe" >"$tmp/out" 2>"$tmp/err"; rc=$?
 [ "$rc" = "0" ] && ok "test_template exits 0" \
   || { bad "test_template exited $rc"; grep 'FAIL' "$tmp/out" "$tmp/err" | head -6 | sed 's/^/       /'; }
 

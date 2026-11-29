@@ -317,9 +317,16 @@ test-support-check:
 	  exit 1; \
 	fi
 
-# test-support-check comes FIRST: make walks prerequisites in order, so the
-# named error above beats make's own "No rule to make target" for $(ASSERT_SRC).
-$(ASSERT_TKI) $(ASSERT_LL): test-support-check $(ASSERT_SRC)
+# A missing $(ASSERT_SRC) runs the named check above rather than make's own
+# "No rule to make target".  127.590: the check is no longer a prerequisite of
+# the helper: a phony prerequisite rebuilt build/ookeassert and its .tki on
+# every make, so under make -j each test/run_tests.sh sub-make rewrote them
+# while another run was compiling or linking against them.  An existing
+# source has no prerequisites, so this recipe never runs for it.
+$(ASSERT_SRC):
+	@$(MAKE) -s --no-print-directory test-support-check
+
+$(ASSERT_TKI) $(ASSERT_LL): $(ASSERT_SRC)
 	@mkdir -p build
 	cd $(SRC) && $(TKC) --emit-interface --emit-llvm --out ../$(ASSERT_LL) ../$(ASSERT_SRC)
 
@@ -417,13 +424,19 @@ test-api-json: $(BIN)
 # missing or unreadable template as tplrenderfile does. Builds and runs
 # test_template with the symlink fixtures its unreadable cases need, and reads
 # its stderr.
-test-tplcache-log: test-support-check
+# 127.590: it builds and runs its own copy of test_template (OOKE_TEST_BIN_DIR,
+# OOKE_TEST_TMP), so under make -j it shares no file with test-run or
+# test-tpldirective-log; $(BIN) and $(ASSERT_TKI) are prerequisites so the
+# module IR and the assertion helper are built once, here, and not raced by
+# the sub-make in test/run_tests.sh.
+test-tplcache-log: test-support-check $(BIN) $(ASSERT_TKI)
 	@test/template/cached_log.sh
 
 # test-tpldirective-log — story 138.29 (loke O-4): an unknown directive, a
 # stray `end` and a block open at the end of a template are each a $tplerr,
 # logged at error level where raised; the known directives log none of it.
-test-tpldirective-log: test-support-check
+# Prerequisites as test-tplcache-log (127.590).
+test-tpldirective-log: test-support-check $(BIN) $(ASSERT_TKI)
 	@test/template/directive_log.sh
 
 # test-repair-exit — story 121.66 (g): `ooke repair` exits by tkc's verdict,
@@ -519,7 +532,7 @@ test-check: test-support-check $(ASSERT_TKI) $(SRC)/_floor.tk
 # test/repair/repair_exit.sh does: repair.tk and run.tk spawn `tkc` by name,
 # so test_repair passed only where some tkc happened to be on PATH (a
 # developer's machine) and failed on every CI runner, which has none.
-test-run: test-support-check $(BIN)
+test-run: test-support-check $(BIN) $(ASSERT_TKI)
 	@echo "=== Run test suite ==="
 	@[ -x "$(TOKE_ROOT)/tkc" ] || { echo "error: no tkc in $(TOKE_ROOT) (set TOKE_ROOT)" >&2; exit 2; }
 	@PATH="$(TOKE_ROOT):$$PATH" test/run_tests.sh
