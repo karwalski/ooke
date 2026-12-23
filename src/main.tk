@@ -44,36 +44,11 @@ f=genscript():$str{
 (* Story 127.593. A child of `ooke compile` (the Makefile generator, make,
    and through make the toolchain) that fails must say how. "compilation
    failed" alone, with make's stderr logged at info and only when non-empty,
-   left a failed link under load with no reason in the log. process.wait
-   returns the exit status, or minus the signal number for a child killed by
-   a signal (std.process record_status); -1 is also its answer when the wait
-   itself fails, so -1 names both. *)
-f=signame(sig:i64):$str{
-  if(sig==1){<"SIGHUP"}el{};
-  if(sig==2){<"SIGINT"}el{};
-  if(sig==3){<"SIGQUIT"}el{};
-  if(sig==4){<"SIGILL"}el{};
-  if(sig==6){<"SIGABRT"}el{};
-  if(sig==8){<"SIGFPE"}el{};
-  if(sig==9){<"SIGKILL"}el{};
-  if(sig==11){<"SIGSEGV"}el{};
-  if(sig==13){<"SIGPIPE"}el{};
-  if(sig==14){<"SIGALRM"}el{};
-  if(sig==15){<"SIGTERM"}el{};
-  <""
-};
-
-f=childstatus(code:i64):$str{
-  if(code>0){<str.concat("exited with status ";str.fromint(code))}el{};
-  if(code==-1){<"ended with process.wait -1: killed by signal 1 (SIGHUP), or the wait itself failed"}el{};
-  let sig=0-code;
-  let nm=signame(sig);
-  if(str.len(nm)>0){
-    <str.join("";@("was killed by signal ";str.fromint(sig);" (";nm;")"))
-  }el{};
-  <str.concat("was killed by signal ";str.fromint(sig))
-};
-
+   left a failed link under load with no reason in the log. Story 127.599:
+   process.wait is i32!$waiterr (toke 127.596), so how the child ended is
+   no longer decoded from -1/-N here: a non-zero exit status is
+   exitfailed, a child ended by a signal or a failed wait is waitfailed,
+   worded by run.waitwhy. *)
 f=quietnote(base:$str;quiet:bool):$str{
   if(quiet){<str.concat(base;"; it wrote nothing to stderr")}el{};
   <base
@@ -81,19 +56,28 @@ f=quietnote(base:$str;quiet:bool):$str{
 
 (* Logs the failed child's stderr (at error, so it is never filtered with
    the info lines), then one error line naming the command, how it ended,
-   and whether it wrote anything, with the same facts as fields. Returns 1,
-   the exit status of `ooke compile`. *)
-f=childfailed(what:$str;cmd:$str;code:i64;errtext:$str):i64{
+   and whether it wrote anything, with the same facts as fields (key is
+   "status", "signal" or "wait"). Returns 1, the exit status of
+   `ooke compile`. *)
+f=childfailed(what:$str;cmd:$str;how:$str;key:$str;val:$str;errtext:$str):i64{
   if(str.len(errtext)>0){(log.error(errtext;@(@("command";cmd);@("stream";"stderr"))))}el{};
-  let how=childstatus(code);
   let base=str.join("";@(what;": ";cmd;" ";how));
   let msg=quietnote(base;str.len(errtext)==0);
-  if(code<-1){
-    (log.error(msg;@(@("command";cmd);@("signal";str.fromint(0-code)))))
-  }el{
-    (log.error(msg;@(@("command";cmd);@("status";str.fromint(code)))))
-  };
+  (log.error(msg;@(@("command";cmd);@(key;val))));
   <1
+};
+
+f=exitfailed(what:$str;cmd:$str;code:i64;errtext:$str):i64{
+  <childfailed(what;cmd;str.concat("exited with status ";str.fromint(code));"status";str.fromint(code);errtext)
+};
+
+f=waitfailed(what:$str;cmd:$str;e:$waiterr;errtext:$str):i64{
+  let how=run.waitwhy(e);
+  <mt e {
+    $signaled:n childfailed(what;cmd;how;"signal";str.fromint(n as i64);errtext);
+    $badhandle:m childfailed(what;cmd;how;"wait";m;errtext);
+    $io:m childfailed(what;cmd;how;"wait";m;errtext)
+  };
 };
 
 (* Why a spawn failed, from std.process's error (127.593: a failed spawn
@@ -187,14 +171,17 @@ f=main():i64{
                   (log.error(str.join("";@("Makefile generation failed: cannot run sh ";gen;": ";genwhy));@(@("command";str.concat("sh ";gen)))));
                   <1
                 }el{};
-                (* Story 134.44. process.wait returns a plain i32, not a
-                   result; matching it with $ok/$err arms compiled and always
-                   took the $err arm, so this reported "Makefile generation
-                   failed" for every project, and the same for make. *)
-                let genexit=process.wait(genh) as i64;
+                (* Story 127.599. process.wait is i32!$waiterr (toke
+                   127.596): $ok is the exit status, $err a child with none
+                   (ended by a signal, or a wait that failed). Before 134.44
+                   its plain i32 was matched as a result and always took
+                   $err; from 134.44 to 127.599 -N meant signal N. *)
+                let genwait=process.wait(genh);
+                let generr=mt process.stderr(genh) {$ok:v v;$err:e ""};
+                let gencmd=str.concat("sh ";gen);
+                let genexit=mt genwait {$ok:c c as i64;$err:e <waitfailed("Makefile generation failed";gencmd;e;generr)};
                 if(!(genexit==0)){
-                  let generr=mt process.stderr(genh) {$ok:v v;$err:e ""};
-                  <childfailed("Makefile generation failed";str.concat("sh ";gen);genexit;generr)
+                  <exitfailed("Makefile generation failed";gencmd;genexit;generr)
                 }el{};
                 (log.info("building with make -f Makefile.serve";@()));
                 let makeres=process.spawn(@("make";"-f";"Makefile.serve";"-C";compilepath));
@@ -204,12 +191,13 @@ f=main():i64{
                   (log.error(str.concat("compilation failed: cannot run make -f Makefile.serve: ";makewhy);@(@("command";"make -f Makefile.serve"))));
                   <1
                 }el{};
-                let makeexit=process.wait(makeh) as i64;
+                let makewait=process.wait(makeh);
                 let makeout=mt process.stdout(makeh) {$ok:v v;$err:e ""};
                 let makeerr=mt process.stderr(makeh) {$ok:v v;$err:e ""};
                 if(str.len(makeout)>0){(log.info(makeout;@()))}el{};
+                let makeexit=mt makewait {$ok:c c as i64;$err:e <waitfailed("compilation failed";"make -f Makefile.serve";e;makeerr)};
                 if(!(makeexit==0)){
-                  <childfailed("compilation failed";"make -f Makefile.serve";makeexit;makeerr)
+                  <exitfailed("compilation failed";"make -f Makefile.serve";makeexit;makeerr)
                 }el{};
                 if(str.len(makeerr)>0){(log.info(makeerr;@()))}el{};
                 (log.info("compile complete";@()));

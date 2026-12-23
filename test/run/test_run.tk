@@ -4,6 +4,7 @@ i=chk:ookeassert;
 i=file:std.file;
 i=path:std.path;
 i=str:std.str;
+i=process:std.process;
 
 f=testloadclicfg():bool{
   let dir=chk.tmppath("ooke_run_test_load");
@@ -90,6 +91,37 @@ f=testloadclicfgrootnotpackage():bool{
   <a0&&a1
 };
 
+(* Story 127.599: process.wait is i32!$waiterr (toke 127.596). A child
+   ended by a signal is named, never read as an exit status, and ooke passes
+   on 128 plus the signal as a shell does. *)
+f=testwaitsignaled():bool{
+  let h=mt process.spawn(@("sh";"-c";"kill -9 $$")) {$ok:v v;$err:e process.badhandle()};
+  let w=process.wait(h);
+  let a0=chk.eqstr(mt w {$ok:c "exited";$err:e run.waitwhy(e)};"was killed by signal 9 (SIGKILL)";"waitwhy of a SIGKILLed child");
+  let a1=chk.eqint(mt w {$ok:c 0-1;$err:e run.waitstatus(e)};137;"waitstatus of a SIGKILLed child");
+  <a0&&a1
+};
+
+f=testwaitbadhandle():bool{
+  let w=process.wait(process.badhandle());
+  let why=mt w {$ok:c "exited";$err:e run.waitwhy(e)};
+  let a0=chk.istrue(str.startswith(why;"could not be waited for, not a process handle: ");str.concat("waitwhy of a bad handle: ";why));
+  let a1=chk.eqint(mt w {$ok:c 0-1;$err:e run.waitstatus(e)};1;"waitstatus of a bad handle");
+  <a0&&a1
+};
+
+f=testkilledby():bool{
+  let a0=chk.eqstr(run.killedby(15);"was killed by signal 15 (SIGTERM)";"killedby a named signal");
+  let a1=chk.eqstr(run.killedby(30);"was killed by signal 30";"killedby a signal with no portable name");
+  <a0&&a1
+};
+
+f=testrunexecstatus():bool{
+  let a0=chk.eqint(run.runexec("sh";@("-c";"exit 3"));3;"runexec passes on the exit status");
+  let a1=chk.eqint(run.runexec("sh";@("-c";"kill -15 $$"));143;"runexec of a SIGTERMed program is 128+15");
+  <a0&&a1
+};
+
 f=main():i64{
   let r0=testloadclicfg();
   let r1=testloadclicfgdefaults();
@@ -98,7 +130,11 @@ f=main():i64{
   let r4=testrunmissingentry();
   let r5=testbuildmissingentry();
   let r6=testloadclicfgrootnotpackage();
-  if(r0&&r1&&r2&&r3&&r4&&r5&&r6){
+  let r7=testwaitsignaled();
+  let r8=testwaitbadhandle();
+  let r9=testkilledby();
+  let r10=testrunexecstatus();
+  if(r0&&r1&&r2&&r3&&r4&&r5&&r6&&r7&&r8&&r9&&r10){
     <0
   }el{
     <1

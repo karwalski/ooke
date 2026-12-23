@@ -2,6 +2,7 @@ m=ooke.repair;
 i=str:std.str;
 i=log:std.log;
 i=process:std.process;
+i=run:ooke.run;
 
 t=$diagnostic{code:$str;msg:$str;line:i64;col:i64;file:$str;fix:$str};
 
@@ -31,8 +32,13 @@ f=repairfile(filepath:$str;maxiters:i64):i64{
      count became ooke's exit status, so 256 diagnostics exited 0. tkc's
      status now decides clean or not; the count is reported, and main.tk
      turns "not clean" into exit 1. *)
-  let ecode=process.wait(h);
+  (* Story 127.599: process.wait is i32!$waiterr (toke 127.596). A tkc
+     ended by a signal (or a wait that failed) has no verdict on the file:
+     it is logged as that and counts as not clean, never as a count of the
+     diagnostics it printed before it died. *)
+  let waited=process.wait(h);
   let errout=mt process.stderr(h) {$ok:v v;$err:e ""};
+  let ecode=mt waited {$ok:c c as i64;$err:e <repairwait(filepath;e)};
   if(ecode==0){
     if(str.len(errout)>0){
       let warncount=parsediags(errout);
@@ -49,4 +55,9 @@ f=repairfile(filepath:$str;maxiters:i64):i64{
   }el{};
   (log.info(str.join("";@("repair: found ";errcount as str;" diagnostic(s)"));@()));
   <errcount
+};
+
+f=repairwait(filepath:$str;e:$waiterr):i64{
+  (log.error(str.join("";@("repair: tkc ";run.waitwhy(e);" on ";filepath));@()));
+  <1
 };
