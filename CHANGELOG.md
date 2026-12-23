@@ -6,6 +6,36 @@ been published; see `docs/RELEASING.md`. Story numbers are toke's tracker
 
 ## Unreleased
 
+### Changed
+
+- **ooke follows `process.wait`'s new result, and needs a toke with it.**
+  toke 127.596 made `process.wait` an `i32!$waiterr`: `$ok` is the child's
+  exit status, always 0..255, and `$err` says why there is none
+  (`$signaled` with the signal number, `$badhandle`, `$io`). Before, it was a
+  bare `i32` with `-N` for signal N and `-1` for both SIGHUP and a failed
+  wait, which ooke decoded itself. Every caller now matches the result, and a
+  child ended by a signal is named as such everywhere, worded once by
+  `run.waitwhy`:
+  - `ooke compile`: unchanged for a killed make or generator (`was killed by
+    signal 9 (SIGKILL)`, `signal` field), but SIGHUP is now named (`was
+    killed by signal 1 (SIGHUP)`) instead of "SIGHUP, or the wait itself
+    failed", and a wait that fails says so with a `wait` field.
+  - `ooke run`: a program ended by signal N is logged at error (`build/app
+    was killed by signal 15 (SIGTERM)`) and ooke run exits **128 + N**, as a
+    POSIX shell reports it. It exited 256 - N (the `-N` read as a status).
+  - `ooke run` / `ooke build --cli`: a `tkc` ended by a signal is logged as
+    that (`tkc was killed by signal 11 (SIGSEGV)`), then its stderr.
+  - `ooke repair`: a `tkc` ended by a signal is logged (`repair: tkc was
+    killed by signal 11 (SIGSEGV) on <file>`) and is not clean (exit 1); the
+    diagnostics it printed before it died are not counted as its verdict.
+
+  ooke and toke 127.596 land together: this ooke does not build against a
+  toke without 127.596 (`$waiterr` is not declared there, E3011), and ooke
+  before this change does not build against a toke with it (comparing the
+  result with `==` is E4031). New cases: `test_run` (a SIGKILLed and SIGTERMed child,
+  a bad handle, `runexec`'s status), `test-compile-childfail` `sighup`,
+  `test-repair-exit` `killed`. (toke 127.599)
+
 ### Fixed
 
 - **`ooke compile` says how a failed build failed.** When make (and through
