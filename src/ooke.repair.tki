@@ -5,6 +5,7 @@
   "exports": [
     {"kind": "type", "name": "diagnostic", "fields": [{"name": "code", "type": "str"}, {"name": "msg", "type": "str"}, {"name": "line", "type": "i64"}, {"name": "col", "type": "i64"}, {"name": "file", "type": "str"}, {"name": "fix", "type": "str"}]},
     {"kind": "func", "name": "parsediags", "params": ["str"], "return": "i64"},
-    {"kind": "func", "name": "repairfile", "params": ["str", "i64"], "return": "i64"}
+    {"kind": "func", "name": "repairfile", "params": ["str", "i64"], "return": "i64"},
+    {"kind": "func", "name": "repairwait", "params": ["str", "waiterr"], "return": "i64"}
   ]
 }

@@ -8,6 +8,8 @@
 #   many     a file with 256 diagnostics exited 0 (256 mod 256)
 #   silent   tkc exiting non-zero with nothing on stderr read as "clean", 0
 #   warn     tkc exiting 0 with a warning on stderr read as broken, 1
+#   killed   tkc ended by a signal after printing a diagnostic is named as
+#            killed and exits 1, not read as a count (127.599)
 #   clean    a clean file exits 0 (control)
 #   broken   a file with one error exits non-zero (control)
 #
@@ -65,6 +67,12 @@ else bad "silent: tkc exit 1, no output: ooke repair exit $rc"; fi
 printf '#!/bin/sh\necho "{\\"severity\\":\\"warning\\"}" >&2\nexit 0\n' >"$tmp/stub/tkc"
 (PATH=$tmp/stub:$PATH "$BIN" repair "$tmp/clean.tk") >"$tmp/out" 2>&1; rc=$?
 [ $rc -eq 0 ] && ok "warn: tkc exit 0 with a warning exits 0" || bad "warn: exit $rc"
+
+printf '#!/bin/sh\necho "{\\"severity\\":\\"error\\"}" >&2\nkill -SEGV $$\n' >"$tmp/stub/tkc"
+(PATH=$tmp/stub:$PATH "$BIN" repair "$tmp/clean.tk") >"$tmp/out" 2>&1; rc=$?
+if [ $rc -eq 1 ] && grep -q 'repair: tkc was killed by signal 11 (SIGSEGV) on ' "$tmp/out"
+then ok "killed: tkc ended by SIGSEGV is named and exits 1"
+else bad "killed: tkc ended by SIGSEGV: ooke repair exit $rc"; fi
 
 echo "  $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

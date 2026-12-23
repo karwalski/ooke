@@ -1,6 +1,6 @@
 ---
 source_file: "main.tk"
-source_hash: "d27f1a95182ac172930b04c1a8b6b45950357b2206858d80636052b1c40ebbfb"
+source_hash: "496546c610580fadd410adf149e43e7d6b7e807d5f2e415d4ce76007b3145619"
 compiler_version: "3.0.0"
 generated_at: "2026-10-01T00:00:00Z"
 format_version: "1.0"
@@ -76,28 +76,11 @@ only when run from the ooke checkout).
 
 **Error handling:** None.
 
-### `signame(sig: i64): $str`
-
-**Purpose:** The name of a POSIX signal whose number is the same on Linux and
-macOS (1 HUP, 2 INT, 3 QUIT, 4 ILL, 6 ABRT, 8 FPE, 9 KILL, 11 SEGV, 13 PIPE,
-14 ALRM, 15 TERM), e.g. `"SIGKILL"`; `""` for any other number.
-
-### `childstatus(code: i64): $str`
-
-**Purpose:** Say how a child ended, from `process.wait`'s value (the exit
-status, or minus the signal number for a child killed by a signal; story
-127.593).
-
-**Returns:** `code > 0` → `exited with status <code>`; `code == -1` → `ended
-with process.wait -1: killed by signal 1 (SIGHUP), or the wait itself failed`
-(std.process answers -1 for both); `code < -1` → `was killed by signal <n>
-(<SIGNAME>)`, the name omitted when `signame` has none.
-
 ### `quietnote(base: $str; quiet: bool): $str`
 
 **Purpose:** `base` with `; it wrote nothing to stderr` appended when `quiet`.
 
-### `childfailed(what: $str; cmd: $str; code: i64; errtext: $str): i64`
+### `childfailed(what: $str; cmd: $str; how: $str; key: $str; val: $str; errtext: $str): i64`
 
 **Purpose:** Report a failed child of `compile` (story 127.593: a failed link
 under load was reported as `compilation failed` alone, make's stderr logged at
@@ -107,10 +90,22 @@ info).
 
 1. If `errtext` (the child's stderr) is non-empty, log it at **error** with
    fields `command=<cmd>`, `stream=stderr`.
-2. Log at error `<what>: <cmd> <childstatus(code)>`, plus `; it wrote nothing
-   to stderr` when `errtext` is empty, with fields `command=<cmd>` and
-   `signal=<n>` (killed, `code < -1`) or `status=<code>`.
+2. Log at error `<what>: <cmd> <how>`, plus `; it wrote nothing to stderr`
+   when `errtext` is empty, with fields `command=<cmd>` and `<key>=<val>`.
 3. Return 1.
+
+### `exitfailed(what: $str; cmd: $str; code: i64; errtext: $str): i64`
+
+**Purpose:** A child that exited with a non-zero status: `childfailed` with
+`how` = `exited with status <code>` and the field `status=<code>`.
+
+### `waitfailed(what: $str; cmd: $str; e: $waiterr; errtext: $str): i64`
+
+**Purpose:** A child with no exit status (story 127.599: `process.wait` is
+`i32!$waiterr` since toke 127.596). `how` is `run.waitwhy(e)`; the field is
+`signal=<n>` for `$signaled`, `wait=<message>` for `$badhandle` and `$io`.
+Before 127.599 ooke decoded `-N` (signal N) and `-1` from a bare `i32`, and
+could not tell SIGHUP from a failed wait.
 
 ### `spawnwhy(e: $processerr): $str`
 
@@ -147,15 +142,17 @@ command's exit code (0 success, non-zero failure).
    an error naming the script and `OOKE_ROOT`, exit 1.
 2. `process.spawn(@("sh"; gen; path))`; a spawn failure logs at error
    `Makefile generation failed: cannot run sh <gen>: <spawnwhy>`, exit 1.
-3. `process.wait` (a plain `i32`, story 134.44 — it used to be matched with
-   `$ok`/`$err` arms, which always took `$err`). Non-zero: return
-   `childfailed("Makefile generation failed"; "sh <gen>"; code; stderr)`.
+3. `process.wait`, an `i32!$waiterr` (story 127.599; toke 127.596). `$err`
+   (a signal, or a failed wait): return `waitfailed("Makefile generation
+   failed"; "sh <gen>"; e; stderr)`. A non-zero exit: return
+   `exitfailed("Makefile generation failed"; "sh <gen>"; code; stderr)`.
 4. `process.spawn(@("make"; "-f"; "Makefile.serve"; "-C"; path))`; a spawn
    failure logs at error `compilation failed: cannot run make -f
    Makefile.serve: <spawnwhy>`, exit 1.
-5. Wait; log make's stdout at info. Non-zero exit: return
-   `childfailed("compilation failed"; "make -f Makefile.serve"; code; stderr)`
-   (127.593), so the error names make's status or signal and carries its
+5. Wait; log make's stdout at info. `$err`: return
+   `waitfailed("compilation failed"; "make -f Makefile.serve"; e; stderr)`;
+   non-zero exit: return `exitfailed(...; code; stderr)` (127.593, 127.599),
+   so the error names make's status or signal and carries its
    stderr, which holds the failing command's (clang's) stderr. Exit 0: log
    make's stderr (the toolchain's warnings) at info.
 6. Log `compile complete`, exit 0.

@@ -1,6 +1,6 @@
 ---
 source_file: "repair.tk"
-source_hash: "04c62e17b5827f23dd5ab4b1e2e1cdf2c39a646810a0aeef86bbd511e4743645"
+source_hash: "43d6ff8faf5f274570fe6e8c4ca44fb8cb45f93cd609183a8d4919d38bb3d679"
 compiler_version: "3.0.0"
 generated_at: "2026-10-01T00:00:00Z"
 format_version: "1.0"
@@ -21,6 +21,8 @@ check pass and reports how many diagnostics were found.
   diagnostic line.
 - `std.process` (alias `process`) — spawn the `tkc` subprocess, wait on it and
   read its stderr.
+- `ooke.run` (alias `run`) — `run.waitwhy`, the wording for a child with no
+  exit status (127.599).
 
 ## Types
 
@@ -85,9 +87,11 @@ none; `1` if `tkc` could not be spawned.
 2. `process.spawn(@("tkc"; "--check"; filepath))`, matched
    `{$ok:v v; $err:e 0}` into `h`.
 3. If `h == 0`: log `"repair: failed to spawn tkc"`, return `1`.
-4. `ecode = process.wait(h)` — a plain `i32` exit status, not a result
-   (134.45).
-5. Read stderr with `process.stderr(h)`, `{$ok:v v; $err:e ""}`.
+4. `waited = process.wait(h)`, an `i32!$waiterr` (127.599; toke 127.596).
+5. Read stderr with `process.stderr(h)`, `{$ok:v v; $err:e ""}`. Then
+   `ecode` is `waited`'s exit status; on `$err` (tkc ended by a signal, or
+   the wait failed) return `repairwait(filepath; e)`: tkc gave no verdict,
+   so whatever it printed before it died is not counted.
 6. `ecode == 0`: the file is clean. Log `"repair: clean"`, or
    `"repair: clean (<n> warning(s))"` when stderr held lines; return `0`.
 7. Otherwise `errcount = parsediags(errout)`. If it is `0` (tkc failed and
@@ -95,10 +99,17 @@ none; `1` if `tkc` could not be spawned.
    no diagnostics"` and return `1`. Else log
    `"repair: found <errcount> diagnostic(s)"` and return `errcount`.
 
-**Error handling:** Spawn failure returns `1`. tkc's exit status decides clean
+**Error handling:** Spawn failure returns `1`; a tkc with no exit status
+returns `1` (127.599). tkc's exit status decides clean
 or not (story 121.66: it used to be ignored, so a silent tkc failure read as
 clean and a warning as a diagnostic). A stderr-read failure is treated as
 empty stderr.
+
+### `repairwait(filepath: $str; e: $waiterr): i64`
+
+**Purpose:** Log at error `repair: tkc <run.waitwhy(e)> on <filepath>`
+(e.g. `repair: tkc was killed by signal 11 (SIGSEGV) on a.tk`) and return
+`1`, not clean (127.599).
 
 ## Control Flow
 
@@ -109,8 +120,8 @@ empty stderr.
 ## Notes
 
 - **Canonical result form.** The `process.spawn` and `process.stderr` results
-  are matched with `$ok`/`$err`; `process.wait` is not a result and is not
-  matched (134.45).
+  are matched with `$ok`/`$err`; so is `process.wait`, a result since toke
+  127.596 (127.599; from 134.45 it was a bare `i32`, compared).
 - **`maxiters` is reserved** for a future re-check loop; behaviour is
   single-pass.
 - **The compiler is found as `tkc` on `$PATH`.** `main` does not return the

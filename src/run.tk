@@ -13,6 +13,58 @@ t=$runerr{msg:$str};
 
 t=$clicfg{name:$str;entry:$str};
 
+(* Story 127.599. How a child that has no exit status ended, for every
+   caller of process.wait in ooke (run, build --cli, repair, compile).
+   process.wait is i32!$waiterr since toke 127.596: $ok is the exit status,
+   always 0..255, and $err says why there is none -- $signaled with the
+   signal number, $badhandle, or $io for a wait that failed. It used to be a
+   bare i32 with -N for signal N and -1 for both SIGHUP and a failed wait,
+   which ooke decoded here (127.593) and could not tell apart. Signal names
+   are those whose numbers are the same on Linux and macOS. *)
+f=signame(sig:i64):$str{
+  if(sig==1){<"SIGHUP"}el{};
+  if(sig==2){<"SIGINT"}el{};
+  if(sig==3){<"SIGQUIT"}el{};
+  if(sig==4){<"SIGILL"}el{};
+  if(sig==6){<"SIGABRT"}el{};
+  if(sig==8){<"SIGFPE"}el{};
+  if(sig==9){<"SIGKILL"}el{};
+  if(sig==11){<"SIGSEGV"}el{};
+  if(sig==13){<"SIGPIPE"}el{};
+  if(sig==14){<"SIGALRM"}el{};
+  if(sig==15){<"SIGTERM"}el{};
+  <""
+};
+
+f=killedby(sig:i64):$str{
+  let nm=signame(sig);
+  if(str.len(nm)>0){
+    <str.join("";@("was killed by signal ";str.fromint(sig);" (";nm;")"))
+  }el{};
+  <str.concat("was killed by signal ";str.fromint(sig))
+};
+
+(* "<child> <waitwhy(e)>" reads as a sentence: "tkc was killed by signal 11
+   (SIGSEGV)", "make could not be waited for: ...". *)
+f=waitwhy(e:$waiterr):$str{
+  <mt e {
+    $signaled:n killedby(n as i64);
+    $badhandle:m str.concat("could not be waited for, not a process handle: ";m);
+    $io:m str.concat("could not be waited for: ";m)
+  };
+};
+
+(* The exit status ooke passes on for a child with no exit status: 128 plus
+   the signal for one ended by a signal, as a POSIX shell reports it, and 1
+   when the wait itself failed. *)
+f=waitstatus(e:$waiterr):i64{
+  <mt e {
+    $signaled:n 128+(n as i64);
+    $badhandle:m 1;
+    $io:m 1
+  };
+};
+
 f=loadclicfg(projectdir:$str):$clicfg!$runerr{
   let tomlpath=path.join(projectdir;"ooke.toml");
   let src=file.read(tomlpath)!$runerr;
@@ -46,12 +98,12 @@ f=runcompile(projectdir:$str;cfg:$clicfg):$str!$runerr{
     (log.error("failed to spawn tkc";@()));
     <""
   }el{};
-  (* Story 134.45. process.wait returns a plain i32 exit status, not a
-     result. Matched with $ok/$err arms it compiled and always took the $err
-     arm (127.202), so every compile, successful or not, reported "tkc error"
-     and ooke run/build --cli never ran anything. Compare the status. *)
-  let ecode=process.wait(h);
+  (* Story 127.599: process.wait is i32!$waiterr (toke 127.596). A tkc
+     that was killed or could not be waited for says so; a non-zero exit is
+     a compile error, as before (134.45). *)
+  let waited=process.wait(h);
   let errout=mt process.stderr(h) {$ok:v v;$err:e ""};
+  let ecode=mt waited {$ok:c c as i64;$err:e <runcompilewait(e;errout)};
   if(!(ecode==0)){
     (log.error(str.concat("tkc error: ";errout);@()));
     <""
@@ -66,6 +118,12 @@ f=runcompile(projectdir:$str;cfg:$clicfg):$str!$runerr{
   <outbin
 };
 
+f=runcompilewait(e:$waiterr;errout:$str):$str{
+  (log.error(str.concat("tkc ";waitwhy(e));@()));
+  if(str.len(errout)>0){(log.error(str.concat("tkc error: ";errout);@()))}el{};
+  <""
+};
+
 f=runexec(binpath:$str;passargs:@$str):i64{
   let cmdparts=mut.@(binpath);
   lp(let i=0;i<passargs.len;i=i+1){
@@ -77,9 +135,11 @@ f=runexec(binpath:$str;passargs:@$str):i64{
     (log.error("failed to spawn binary";@()));
     <1
   }el{};
-  (* Story 134.45: a plain i32, as in runcompile. It used to read -1 for
-     every child, so ooke run exited 255 even when the program exited 0. *)
-  let ecode=process.wait(h);
+  (* Story 127.599: process.wait is i32!$waiterr (toke 127.596). The
+     program's exit status is ooke run's (134.45); a program ended by a
+     signal is logged at error and exits 128 plus the signal, as a shell
+     reports it. It used to exit 256 minus the signal (-N as a status). *)
+  let waited=process.wait(h);
   (* Story 121.67 (5): the program's stdout is ooke run's stdout, unchanged.
      It was logged as a JSON info record on stderr, so `ooke run app | jq`
      and `ooke run app > out.txt` got nothing, and every line of output came
@@ -99,7 +159,12 @@ f=runexec(binpath:$str;passargs:@$str):i64{
      and after its stdout. *)
   let serr=mt process.stderr(h) {$ok:v v;$err:e ""};
   (runwriteraw(os.stderrfd();serr));
-  <ecode as i64
+  <mt waited {$ok:c c as i64;$err:e runexecwait(binpath;e)}
+};
+
+f=runexecwait(binpath:$str;e:$waiterr):i64{
+  (log.error(str.join("";@(binpath;" ";waitwhy(e)));@()));
+  <waitstatus(e)
 };
 
 (* Write all of s to fd. os.write is one write(2) and returns the bytes it

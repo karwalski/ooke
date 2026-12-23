@@ -17,6 +17,9 @@
 #   silent    the build exits 2 and writes nothing: the error line says so
 #   signal    the build kills itself with SIGKILL: "killed by signal 9 (SIGKILL)"
 #   sigterm   the same with SIGTERM: "killed by signal 15 (SIGTERM)"
+#   sighup    the same with SIGHUP: "killed by signal 1 (SIGHUP)" (127.599:
+#             process.wait answered -1 for SIGHUP and for a failed wait
+#             alike, so ooke could only say "one or the other")
 #   gen       scripts/gen_app_makefile.sh exits 4 (a fake OOKE_ROOT): "Makefile
 #             generation failed: sh <script> exited with status 4"
 #   nospawn   no `sh` on PATH: "Makefile generation failed: cannot run sh
@@ -108,6 +111,12 @@ compile sigterm "$tmp/f_term"
 expect sigterm \
   'compilation failed: make -f Makefile.serve was killed by signal 15 (SIGTERM)' \
   'fakemake: terminating'
+
+fakemake "$tmp/f_hup" 'kill -HUP $$'
+compile sighup "$tmp/f_hup"
+expect sighup \
+  'compilation failed: make -f Makefile.serve was killed by signal 1 (SIGHUP); it wrote nothing to stderr' \
+  '"signal":"1"'
 
 mkdir -p "$tmp/fakeroot/scripts"
 printf '#!/bin/sh\necho "fakegen: cannot read ooke.toml" >&2\nexit 4\n' > "$tmp/fakeroot/scripts/gen_app_makefile.sh"
