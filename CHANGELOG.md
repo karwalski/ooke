@@ -35,6 +35,8 @@ been published; see `docs/RELEASING.md`. Story numbers are toke's tracker
   result with `==` is E4031). New cases: `test_run` (a SIGKILLed and SIGTERMed child,
   a bad handle, `runexec`'s status), `test-compile-childfail` `sighup`,
   `test-repair-exit` `killed`. (toke 127.599)
+  `ooke.toml [requires]` names toke `a358bcf0`, the merge that carries it, so
+  the floor gate refuses an older toke and CI builds on that one. (toke 127.655)
 
 ### Fixed
 
