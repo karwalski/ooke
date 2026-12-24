@@ -37,6 +37,15 @@ apiprefix = ""
 #                                                      (121.70)
 #   release floor     3.2.0    2026-11-15  (138.17)  — the first toke RELEASE that
 #                     ea7ddf22                         contains db47d591 (tag v3.2.0)
+#   waiterr floor     a358bcf0 2026-12-24  (127.655) — process.wait returns
+#                                                      i32!$waiterr (127.596)
+#
+# The ninth (toke story 127.655, 2026-12-24): ooke matches process.wait's
+# error result (127.599), which toke gained in 127.596.  That is on toke main
+# from merge a358bcf0 and in NO released toke: v3.2.0 returns a plain i32 and
+# ooke does not compile on it, so mintoke = "3.2.0" is necessary but not
+# sufficient and the commit/date pair is the floor.  When toke releases a
+# version containing a358bcf0, set mintoke to it.
 #
 # The eighth (ooke 3.0.0, 2026-11-15): toke 3.2.0 is the first toke release
 # that contains db47d591, so mintoke = "3.2.0" is sufficient on its own again,
@@ -103,5 +112,5 @@ apiprefix = ""
 # pair can be dropped.  Makefile: check-toke-version reads these three keys;
 # they are the single source of truth.  Evidence: docs/versioning.md.
 mintoke = "3.2.0"
-mintokedate = "2026-11-15"
-mintokecommit = "ea7ddf22"
+mintokedate = "2026-12-24"
+mintokecommit = "a358bcf0"

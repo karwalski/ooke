@@ -12,15 +12,16 @@ not one:
 ```toml
 [requires]
 mintoke       = "3.2.0"
-mintokedate   = "2026-11-15"
-mintokecommit = "ea7ddf22"
+mintokedate   = "2026-12-24"
+mintokecommit = "a358bcf0"
 ```
 
 (Raised for rc.2 by story 138.7, set to toke's 3.1.0 release by story
 138.17, raised past that release to an unreleased toke commit by story
 121.59 (3), and set to toke 3.2.0, the first release containing that commit,
 for ooke 3.0.0 — see "Two more floors", "The release floor", "The realpath
-floor" and "The 3.2.0 floor" below. The history
+floor" and "The 3.2.0 floor" below. Raised past 3.2.0 to an unreleased toke
+commit by story 127.655, see "The waiterr floor". The history
 that follows is the rc.1 record and is kept as evidence.)
 
 **A semver floor alone is meaningless for toke today.** `toke/VERSION` has read
@@ -211,6 +212,15 @@ and the gate refuses it by version).
 `mintokecommit`**, and a clone of `db47d591` reads `VERSION` 3.1.0, which
 `mintoke = "3.2.0"` refuses; so the pin moved to the release, as `216965f` did
 for 3.1.0. Measured 2026-11-15: `make test` exits 0 against toke `v3.2.0`.
+
+### The waiterr floor (story 127.655, 2026-12-24)
+
+toke 127.596 made `process.wait` an `i32!$waiterr`, and ooke 127.599 matches
+that result. The two do not mix: this ooke does not compile on toke 3.2.0, and
+ooke before 127.599 does not compile on a toke with 127.596. The change is on
+toke main from merge `a358bcf0` and in no released toke, so `mintoke = "3.2.0"`
+is necessary but not sufficient, and the commit/date pair is the floor again.
+When toke releases a version containing `a358bcf0`, set `mintoke` to it.
 
 ## 2. How the floor is enforced
 
