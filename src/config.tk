@@ -45,7 +45,7 @@ f=configsection(tab:$tomlval;name:$str):$tomlval{
 };
 
 f=configload(path:$str):$ookecfg!$configerr{
-  let src=file.read(path)!$configerr;
+  let src=mt file.read(path){$ok:v v;$err:e <$configerr{msg:"cannot read \(path)"}};
   let tab=toml.load(src)!$configerr;
 
   let site=configsection(tab;"site");
@@ -133,7 +133,7 @@ f=configload(path:$str):$ookecfg!$configerr{
    not wired; serve names any that are still set, and ignores them, the way
    an old [store] table is ignored (134.34). Returns the keys found, or "". *)
 f=configlogunsupported(path:$str):$str!$configerr{
-  let src=file.read(path)!$configerr;
+  let src=mt file.read(path){$ok:v v;$err:e <$configerr{msg:"cannot read \(path)"}};
   let tab=toml.load(src)!$configerr;
   let log=configsection(tab;"log");
   (* Story 121.66 (m): a key is "set" whatever its type. Only an integer was
@@ -164,7 +164,7 @@ f=configlogunsupported(path:$str):$str!$configerr{
    "false" is not false: the refusal is the safe reading of what was
    meant). *)
 f=configadmin(path:$str):$str!$configerr{
-  let src=file.read(path)!$configerr;
+  let src=mt file.read(path){$ok:v v;$err:e <$configerr{msg:"cannot read \(path)"}};
   let tab=toml.load(src)!$configerr;
   let server=configsection(tab;"server");
   let hasserver=mt toml.section(tab;"server") {$ok:v true;$err:e false};
