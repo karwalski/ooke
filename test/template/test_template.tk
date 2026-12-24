@@ -32,10 +32,10 @@ f=failret(msg:str):bool{
 f=testrawpassthrough():bool{
   let src="<p>Hello, world!</p>";
   let tokens=tpl.tpllex(src);
-  let toks=mt tokens {$ok:t t;$err:e failret(e.msg)};
+  let toks=mt tokens {$ok:t t;$err:e <failret(e.msg)};
   let ctx=@($str:$str);
   let out=tpl.tplrender(toks;ctx;wd();@());
-  let s=mt out {$ok:s s;$err:e failret(e.msg)};
+  let s=mt out {$ok:s s;$err:e <failret(e.msg)};
   <chk.eqstr(s;src;"raw text passes through unchanged")
 };
 
@@ -44,9 +44,9 @@ f=testexprsimple():bool{
   let src="Hello, {= name =}!";
   let ctx=@("name":"World");
   let tokens=tpl.tpllex(src);
-  let toks=mt tokens {$ok:t t;$err:e failret(e.msg)};
+  let toks=mt tokens {$ok:t t;$err:e <failret(e.msg)};
   let out=tpl.tplrender(toks;ctx;wd();@());
-  let s=mt out {$ok:s s;$err:e failret(e.msg)};
+  let s=mt out {$ok:s s;$err:e <failret(e.msg)};
   let a0=chk.istrue(str.contains(s;"World");"expr substitutes the value");
   let a1=chk.istrue(str.contains(s;"Hello");"expr keeps the surrounding text");
   <a0&&a1
@@ -57,9 +57,9 @@ f=testexprmissingkey():bool{
   let src="{= missingkey =}";
   let ctx=@($str:$str);
   let tokens=tpl.tpllex(src);
-  let toks=mt tokens {$ok:t t;$err:e failret(e.msg)};
+  let toks=mt tokens {$ok:t t;$err:e <failret(e.msg)};
   let out=tpl.tplrender(toks;ctx;wd();@());
-  let s=mt out {$ok:s s;$err:e failret(e.msg)};
+  let s=mt out {$ok:s s;$err:e <failret(e.msg)};
   <chk.eqstr(s;"";"a missing key renders as empty")
 };
 
@@ -68,9 +68,9 @@ f=testdottedkey():bool{
   let src="Site: {= site.name =}";
   let ctx=@("site.name":"toke");
   let tokens=tpl.tpllex(src);
-  let toks=mt tokens {$ok:t t;$err:e failret(e.msg)};
+  let toks=mt tokens {$ok:t t;$err:e <failret(e.msg)};
   let out=tpl.tplrender(toks;ctx;wd();@());
-  let s=mt out {$ok:s s;$err:e failret(e.msg)};
+  let s=mt out {$ok:s s;$err:e <failret(e.msg)};
   <chk.istrue(str.contains(s;"toke");"a dotted key resolves")
 };
 
@@ -79,9 +79,9 @@ f=testfiltermd():bool{
   let src="{= body | md =}";
   let ctx=@("body":"# Hello");
   let tokens=tpl.tpllex(src);
-  let toks=mt tokens {$ok:t t;$err:e failret(e.msg)};
+  let toks=mt tokens {$ok:t t;$err:e <failret(e.msg)};
   let out=tpl.tplrender(toks;ctx;wd();@());
-  let s=mt out {$ok:s s;$err:e failret(e.msg)};
+  let s=mt out {$ok:s s;$err:e <failret(e.msg)};
   <chk.istrue(str.contains(s;"<h1");"the md filter renders markdown")
 };
 
@@ -90,9 +90,9 @@ f=testfilterupper():bool{
   let src="{= name | upper =}";
   let ctx=@("name":"toke");
   let tokens=tpl.tpllex(src);
-  let toks=mt tokens {$ok:t t;$err:e failret(e.msg)};
+  let toks=mt tokens {$ok:t t;$err:e <failret(e.msg)};
   let out=tpl.tplrender(toks;ctx;wd();@());
-  let s=mt out {$ok:s s;$err:e failret(e.msg)};
+  let s=mt out {$ok:s s;$err:e <failret(e.msg)};
   <chk.eqstr(s;"TOKE";"the upper filter uppercases")
 };
 
@@ -101,9 +101,9 @@ f=testfilterescape():bool{
   let src="{= text | escape =}";
   let ctx=@("text":"<script>alert(1)</script>");
   let tokens=tpl.tpllex(src);
-  let toks=mt tokens {$ok:t t;$err:e failret(e.msg)};
+  let toks=mt tokens {$ok:t t;$err:e <failret(e.msg)};
   let out=tpl.tplrender(toks;ctx;wd();@());
-  let s=mt out {$ok:s s;$err:e failret(e.msg)};
+  let s=mt out {$ok:s s;$err:e <failret(e.msg)};
   let a0=chk.istrue(str.contains(s;"&lt;script&gt;");"the escape filter escapes");
   let a1=chk.isfalse(str.contains(s;"<script>");"the escape filter leaves no raw tag");
   <a0&&a1
@@ -114,9 +114,9 @@ f=testexprescapesbydefault():bool{
   let src="{= text =}";
   let ctx=@("text":"<script>alert(1)</script>");
   let tokens=tpl.tpllex(src);
-  let toks=mt tokens {$ok:t t;$err:e failret(e.msg)};
+  let toks=mt tokens {$ok:t t;$err:e <failret(e.msg)};
   let out=tpl.tplrender(toks;ctx;wd();@());
-  let s=mt out {$ok:s s;$err:e failret(e.msg)};
+  let s=mt out {$ok:s s;$err:e <failret(e.msg)};
   let a0=chk.istrue(str.contains(s;"&lt;script&gt;");"a bare expr escapes by default");
   let a1=chk.isfalse(str.contains(s;"<script>");"a bare expr leaves no raw tag");
   <a0&&a1
@@ -127,9 +127,9 @@ f=testfilterraw():bool{
   let src="{= html | raw =}";
   let ctx=@("html":"<b>bold</b>");
   let tokens=tpl.tpllex(src);
-  let toks=mt tokens {$ok:t t;$err:e failret(e.msg)};
+  let toks=mt tokens {$ok:t t;$err:e <failret(e.msg)};
   let out=tpl.tplrender(toks;ctx;wd();@());
-  let s=mt out {$ok:s s;$err:e failret(e.msg)};
+  let s=mt out {$ok:s s;$err:e <failret(e.msg)};
   <chk.eqstr(s;"<b>bold</b>";"the raw filter does not escape")
 };
 
@@ -138,9 +138,9 @@ f=testfilteruppertescapes():bool{
   let src="{= text | upper =}";
   let ctx=@("text":"<x>");
   let tokens=tpl.tpllex(src);
-  let toks=mt tokens {$ok:t t;$err:e failret(e.msg)};
+  let toks=mt tokens {$ok:t t;$err:e <failret(e.msg)};
   let out=tpl.tplrender(toks;ctx;wd();@());
-  let s=mt out {$ok:s s;$err:e failret(e.msg)};
+  let s=mt out {$ok:s s;$err:e <failret(e.msg)};
   let a0=chk.istrue(str.contains(s;"&lt;X&gt;");"upper escapes as well as uppercasing");
   let a1=chk.isfalse(str.contains(s;"<x>");"upper leaves no raw tag");
   <a0&&a1
@@ -151,9 +151,9 @@ f=testcommentignored():bool{
   let src="before{# this is a comment #}after";
   let ctx=@($str:$str);
   let tokens=tpl.tpllex(src);
-  let toks=mt tokens {$ok:t t;$err:e failret(e.msg)};
+  let toks=mt tokens {$ok:t t;$err:e <failret(e.msg)};
   let out=tpl.tplrender(toks;ctx;wd();@());
-  let s=mt out {$ok:s s;$err:e failret(e.msg)};
+  let s=mt out {$ok:s s;$err:e <failret(e.msg)};
   let a0=chk.isfalse(str.contains(s;"comment");"a comment is not rendered");
   let a1=chk.istrue(str.contains(s;"before");"text before a comment survives");
   let a2=chk.istrue(str.contains(s;"after");"text after a comment survives");
@@ -164,7 +164,7 @@ f=testcommentignored():bool{
 f=testlayoutdetected():bool{
   let src="{! layout(\"base\") !}<p>child content</p>";
   let tokens=tpl.tpllex(src);
-  let toks=mt tokens {$ok:t t;$err:e failret(e.msg)};
+  let toks=mt tokens {$ok:t t;$err:e <failret(e.msg)};
   let a0=chk.istrue(!(toks.len<2);"a layout template lexes to at least two tokens");
   if(a0==false){<false};
   let first=toks.get(0);
@@ -178,10 +178,10 @@ f=testblockcollected():bool{
   let src="{! block(\"title\") !}My Title{! end !}";
   let ctx=@($str:$str);
   let tokens=tpl.tpllex(src);
-  let toks=mt tokens {$ok:t t;$err:e failret(e.msg)};
+  let toks=mt tokens {$ok:t t;$err:e <failret(e.msg)};
   let a0=chk.equint(toks.len;3;"a block lexes to three tokens");
   let out=tpl.tplrender(toks;ctx;wd();@());
-  let rendered=mt out {$ok:s true;$err:e failret(e.msg)};
+  let rendered=mt out {$ok:s true;$err:e <failret(e.msg)};
   <a0&&rendered
 };
 
@@ -198,7 +198,7 @@ f=testescapehelper():bool{
 f=testlexbasic():bool{
   let src="<p>{= title =}</p>{# ignore #}{! block(\"x\") !}body{! end !}";
   let tokens=tpl.tpllex(src);
-  let toks=mt tokens {$ok:t t;$err:e failret(e.msg)};
+  let toks=mt tokens {$ok:t t;$err:e <failret(e.msg)};
   let a0=chk.equint(toks.len;7;"lex token count");
   if(a0==false){<false};
   let a1=chk.istrue(toks.get(0).kind.raw;"token 0 is raw");
@@ -216,7 +216,7 @@ f=testrenderfilesimple():bool{
   (mt writeresult {$ok:v 0;$err:e failret("could not write temp template")});
   let ctx=@("heading":"Welcome";"body":"Hello from ooke.");
   let result=tpl.tplrenderfile(tktpath;ctx;wd());
-  let s=mt result {$ok:s s;$err:e failret(e.msg)};
+  let s=mt result {$ok:s s;$err:e <failret(e.msg)};
   let a0=chk.istrue(str.contains(s;"<h1>Welcome</h1>");"renderfile substitutes the heading");
   let a1=chk.istrue(str.contains(s;"Hello from ooke.");"renderfile substitutes the body");
   <a0&&a1
@@ -231,14 +231,14 @@ f=testcachehit():bool{
   let ctx=@("msg":"cached");
   let cache0=tpl.tplcachenew();
   let r1=tpl.tplrenderfilecached(tktpath;ctx;wd();cache0);
-  let out1=mt r1 {$ok:r r.output;$err:e failret(e.msg)};
+  let out1=mt r1 {$ok:r r.output;$err:e <failret(e.msg)};
   let a0=chk.istrue(str.contains(out1;"cached");"the first cached render substitutes");
   let cache1=mt r1 {$ok:r r.cache;$err:e cache0};
   let toks=tpl.tplcacheget(cache1;tktpath);
   let hasentry=mt toks {$ok:t true;$err:e false};
   let a1=chk.istrue(hasentry;"the render populated the cache");
   let r2=tpl.tplrenderfilecached(tktpath;ctx;wd();cache1);
-  let out2=mt r2 {$ok:r r.output;$err:e failret(e.msg)};
+  let out2=mt r2 {$ok:r r.output;$err:e <failret(e.msg)};
   let a2=chk.istrue(str.contains(out2;"cached");"the cache-hit render substitutes");
   <a0&&a1&&a2
 };
@@ -258,16 +258,16 @@ f=testcacheservesstored():bool{
   let ctx=@("msg":"m");
   let cache0=tpl.tplcachenew();
   let r1=tpl.tplrenderfilecached(tktpath;ctx;wd();cache0);
-  let out1=mt r1 {$ok:r r.output;$err:e failret(e.msg)};
+  let out1=mt r1 {$ok:r r.output;$err:e <failret(e.msg)};
   let a0=chk.istrue(str.contains(out1;"first");"the first render reads the file");
   let cache1=mt r1 {$ok:r r.cache;$err:e cache0};
   let w2=file.write(tktpath;"<p>second {= msg =}</p>");
   (mt w2 {$ok:v 0;$err:e failret("could not rewrite temp template")});
   let r2=tpl.tplrenderfilecached(tktpath;ctx;wd();cache1);
-  let out2=mt r2 {$ok:r r.output;$err:e failret(e.msg)};
+  let out2=mt r2 {$ok:r r.output;$err:e <failret(e.msg)};
   let a1=chk.istrue(str.contains(out2;"first");"a render through the populated cache serves the stored tokens, not the changed file");
   let r3=tpl.tplrenderfilecached(tktpath;ctx;wd();cache0);
-  let out3=mt r3 {$ok:r r.output;$err:e failret(e.msg)};
+  let out3=mt r3 {$ok:r r.output;$err:e <failret(e.msg)};
   let a2=chk.istrue(str.contains(out3;"second");"a render through the empty cache reads the changed file");
   <a0&&a1&&a2
 };
@@ -284,7 +284,7 @@ f=testpartial():bool{
   (mt twrite {$ok:v 0;$err:e failret("could not write template")});
   let ctx=@("content":"Hello from partial test.");
   let result=tpl.tplrenderfile(tktpath;ctx;wd());
-  let s=mt result {$ok:s s;$err:e failret(e.msg)};
+  let s=mt result {$ok:s s;$err:e <failret(e.msg)};
   let a0=chk.istrue(str.contains(s;"<header>");"the partial is included");
   let a1=chk.istrue(str.contains(s;"Home");"the partial keeps its content");
   let a2=chk.istrue(str.contains(s;"Hello from partial test.");"the host template still renders");
