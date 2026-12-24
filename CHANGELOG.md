@@ -150,10 +150,17 @@ been published; see `docs/RELEASING.md`. Story numbers are toke's tracker
   ooke's. The two stub pages are removed from the repository root.
   (toke 127.564)
 
-## 3.0.1 — unreleased, on toke 3.2.0
+## 3.0.1 — not released on its own
 
-A patch release that ships **before toke 3.3.0** (owner answer R1,
-2026-11-15, toke `docs/owner-decisions-2026-11-12.md`). toke 3.3.0 judges a
+**Superseded plan (owner, 2026-12-24):** toke 3.3.0 is released first and the
+matching ooke follows it. This section was written for a patch release that
+would ship before toke 3.3.0 and build on 3.2.0 as well (owner answer R1,
+2026-11-15, toke `docs/owner-decisions-2026-11-12.md`). It was never tagged.
+Since toke 127.596 changed `process.wait` (see Unreleased), no single ooke
+source builds on both, so these changes ship together with the Unreleased
+ones, on toke 3.3.0.
+
+What the plan said, for the record: toke 3.3.0 judges a
 std call whose interface declares `T!E` as the error union it is, and rejects
 an error union read as its value in a condition, `!`, an interpolation, a
 std-call argument and an assignment to a `mut` binding (toke 127.319,
@@ -163,8 +170,8 @@ same source builds on both. No behaviour changes.
 
 ### Requirements
 
-- Unchanged: **toke 3.2.0 or later** (`mintoke = "3.2.0"`). 3.0.1 also
-  builds on toke 3.3.0.
+- These changes alone kept **toke 3.2.0 or later** (`mintoke = "3.2.0"`).
+  The release that carries them needs a toke with 127.596; see Unreleased.
 
 ### Changed
 
