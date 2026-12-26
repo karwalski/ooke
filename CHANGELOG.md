@@ -8,6 +8,13 @@ been published; see `docs/RELEASING.md`. Story numbers are toke's tracker
 
 ### Changed
 
+- **The build names no directory for toke's TOML parser** (toke 127.743, which
+  replaces tomlc99 with tomlc17). `Makefile` and the release workflow passed
+  `-I<toke>/stdlib/vendor/tomlc99`; no source needed it. The build works with
+  a toke from before that change and with one after it. With a toke after it,
+  a config file that is not valid TOML is refused where the old parser let
+  the bad value through until it was read.
+
 - **ooke follows `process.wait`'s new result, and needs a toke with it.**
   toke 127.596 made `process.wait` an `i32!$waiterr`: `$ok` is the child's
   exit status, always 0..255, and `$err` says why there is none

@@ -55,7 +55,6 @@ EMIT_DEPS := sh $(CURDIR)/scripts/emit_deps.sh
 UNAME := $(shell uname -s)
 CFLAGS := -std=c99 -D_GNU_SOURCE -O1 -iquote $(TOKE_STDLIB) \
           -I$(TOKE_VENDOR)/cmark/src \
-          -I$(TOKE_VENDOR)/tomlc99 \
           -Wno-pedantic -DTK_HAVE_OPENSSL
 LDFLAGS :=
 # LIBS is not set here: the link flags come from tkc --emit-deps with the
