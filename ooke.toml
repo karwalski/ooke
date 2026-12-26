@@ -90,7 +90,7 @@ apiprefix = ""
 # The third was found by story 134.10 doing what it said and verifying the
 # package from fresh clones rather than the working tree: a clone of toke at
 # c2aa278 has no stdlib/vendor at all, because toke's 127.85 — which tracks
-# the vendored cmark and tomlc99 — is LATER than c2aa278.  Pinning the
+# the vendored cmark and TOML parser — is LATER than c2aa278.  Pinning the
 # behaviour floor pinned a commit nobody can clone and build; the build dies
 # in clang with an opaque E9003 naming neither the dependency nor the cure.
 # Same defect class as ooke's own 134.21, and the same lesson: a floor that

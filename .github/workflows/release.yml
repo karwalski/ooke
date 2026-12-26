@@ -113,7 +113,6 @@ jobs:
                CFLAGS="-std=c99 -D_GNU_SOURCE -O2 -DNDEBUG \
                        -iquote ${TOKE_ROOT}/src/stdlib \
                        -I${TOKE_ROOT}/stdlib/vendor/cmark/src \
-                       -I${TOKE_ROOT}/stdlib/vendor/tomlc99 \
                        -Wno-pedantic -DTK_HAVE_OPENSSL ${EXTRA_CFLAGS}" \
                LDFLAGS="${EXTRA_LDFLAGS}"
           echo "ooke-toke built successfully"

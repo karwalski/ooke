@@ -49,7 +49,7 @@ highest is the one declared.
     make
 
 **A plain clone is sufficient at `6cc9061` or later, and only there.** toke's
-third-party sources (`stdlib/vendor/cmark`, `stdlib/vendor/tomlc99`) are
+third-party sources (under `stdlib/vendor/`) are
 *tracked in the repository* as of toke's story 127.85 — no submodule to
 initialise, no fetch step. Before that commit they were ignored, so a fresh
 clone has **zero** vendored files and the build dies in clang with an opaque
