@@ -92,7 +92,7 @@ binding constraint is the TOML one.)
 consumer can use, and the reason is the same defect class as ooke's own 134.21.
 
 A fresh `git clone` of toke at `c2aa278` has **no `stdlib/vendor` directory at
-all**. toke's story 127.85 — which tracks the vendored cmark and tomlc99 so a
+all**. toke's story 127.85 — which tracks the vendored cmark and TOML parser so a
 clone can build `std.toml` and `std.md` — is commit `6cc9061`, *later* than
 `c2aa278`. Before it, those sources were ignored: present in every working
 tree, absent from every clone, and the build dies in clang with an opaque
