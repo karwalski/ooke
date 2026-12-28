@@ -34,7 +34,7 @@ f=validateloadmodel(modelspath:$str;typename:$str):$modeldef!$validateerr{
   if(!file.exists(tomlpath)){
     <$validateerr{msg:str.concat("no model file: ";tomlpath)}
   }el{};
-  let src=file.read(tomlpath)!$validateerr;
+  let src=mt file.read(tomlpath){$ok:v v;$err:e <$validateerr{msg:str.concat("cannot read ";tomlpath)}};
   let tab=toml.load(src)!$validateerr;
 
   let modelname=mt toml.str(tab;"name") {$ok:v v;$err:e typename};

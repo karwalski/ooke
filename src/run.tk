@@ -67,7 +67,7 @@ f=waitstatus(e:$waiterr):i64{
 
 f=loadclicfg(projectdir:$str):$clicfg!$runerr{
   let tomlpath=path.join(projectdir;"ooke.toml");
-  let src=file.read(tomlpath)!$runerr;
+  let src=mt file.read(tomlpath){$ok:v v;$err:e <$runerr{msg:str.concat("cannot read ";tomlpath)}};
   let tab=toml.load(src)!$runerr;
   (* Story 121.69 (1): a missing [package] is an empty table, as every
      section configload reads is (121.67 (4)). It fell back to the ROOT
