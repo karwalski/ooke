@@ -1,6 +1,6 @@
 ---
 source_file: "validate.tk"
-source_hash: "fb66ed9e5b6a12f0d2ad0063854e88a7257cf5245c8bf124d43e5af9b73406d7"
+source_hash: "797382751c5e03cb3ffa13b79bfc0645aa37746d29a94bc645cbd0d7a855f079"
 compiler_version: "3.0.0"
 generated_at: "2026-10-01T00:00:00Z"
 format_version: "1.0"
@@ -99,8 +99,8 @@ the model file does not exist, cannot be read or parsed, or has no
    `$validateerr{msg:"no model file: <tomlpath>"}` — checked explicitly
    rather than relying on `file.read`'s error under `!` (story 134.8: a
    failed stdlib call under `!` could yield a null value instead of an error).
-   Read the file with `file.read`, propagating failure as `$validateerr` via
-   `!$validateerr`.
+   Read the file with `file.read`; a failure is
+   `$validateerr{msg:"cannot read <tomlpath>"}`.
 3. Parse the source with `toml.load`, propagating failure as `$validateerr`.
 4. Read the top-level `name` key with `toml.str(tab, "name")`, matched
    `{$ok:v v; $err:e typename}` — absent name falls back to `typename`.

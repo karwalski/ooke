@@ -1,6 +1,6 @@
 ---
 source_file: "store.tk"
-source_hash: "3a666212e2738d1195b7f066165696dfbc5ec5c09fb3f356bcad7335fa8d24b6"
+source_hash: "579840abbaf3310e8736be442bb0b1f94f05e5fb09e65251143a1cfe03139795"
 compiler_version: "3.0.0"
 generated_at: "2026-10-01T00:00:00Z"
 format_version: "1.0"
@@ -160,7 +160,7 @@ JSON cannot be decoded.
 
 **Logic:**
 
-1. `json.dec(src)!$storeerr` — propagate decode failure as `$storeerr`.
+1. `json.dec(src)` — a failure is `$storeerr{msg:"not valid JSON"}`.
 2. Initialise a mutable `meta` map.
 3. Read `slug`/`type`/`title` with `json.str(doc;key)`, each matched
    `{$ok:v v;$err:e <default>}` with defaults `""`, `"page"`, `""`.
@@ -259,8 +259,8 @@ bad table name or a DB error.
 **Logic:**
 
 1. Build `"SELECT id,slug,title,type,body FROM " + storeident(contenttype)!$storeerr`.
-2. `db.many(sql;@())!$storeerr` — run the query (no parameters) on the
-   database the caller has opened.
+2. `db.many(sql;@())` — run the query (no parameters) on the database the
+   caller has opened; a failure is `dbfailed(e)` (see Notes).
 3. For each returned row: read `slug`, `type`, `title`, `body` with
    `row.str(r;key)`, each matched `{$ok:s s;$err:e <default>}` (defaults `""`,
    `"page"`, `""`, `""`). Build a fresh `meta` map recording
@@ -290,16 +290,16 @@ name or a DB error.
 
 1. `table = storeident(contenttype)!$storeerr`.
 2. Build `"SELECT COUNT(*) AS n FROM " + table + " WHERE slug=?"`.
-3. Run `db.one(check;@(content.slug))!$storeerr` -- a COUNT always returns
-   one row, so any failure here is a real error and is propagated. Read
+3. Run `db.one(check;@(content.slug))` -- a COUNT always returns one row, so
+   any failure here is a real error and is returned as `dbfailed(e)`. Read
    column `n` with `row.str`; an unreadable `n` is a `$storeerr`. `found` is
    `n != "0"`. (Story 121.66: this was `SELECT id` matched
    `{$ok:r true;$err:e false}`, so every failure read as not-found and the
    write became an INSERT -- a duplicate row on a table without `id`.)
 4. If `found`: `db.exec("UPDATE <table> SET title=?,type=?,body=? WHERE slug=?";
-   @(title;type;body;slug))!$storeerr`, return `true`.
+   @(title;type;body;slug))` (a failure is `dbfailed(e)`), return `true`.
 5. Else: `db.exec("INSERT INTO <table>(slug,title,type,body) VALUES(?,?,?,?)";
-   @(slug;title;type;body))!$storeerr`, return `true`.
+   @(slug;title;type;body))` (a failure is `dbfailed(e)`), return `true`.
 
 **Error handling:** `storeident`, the existence check and `db.exec` raise
 `$storeerr`. "No row with this slug" is a count of 0, not an error.
@@ -326,7 +326,7 @@ directory is missing or cannot be listed.
 2. If `!file.isdir(dir)`, return `$storeerr{msg:"no content dir: <dir>"}`
    (story 134.8: a failed stdlib call under `!` returned a null array that
    crashed the caller on `.len`, so the missing directory is checked first).
-3. `files = file.listall(dir)!$storeerr`.
+3. `files = file.listall(dir)`; a failure is `$storeerr{msg:"cannot list <dir>"}`.
 4. For each file path `fpath`:
    - Ending `".md"`: read `path.join(dir;fpath)` matched `{$ok:s s;$err:e ""}`;
      if non-empty, `parsed = storetryparse(src)`, and append it with its slug
@@ -422,6 +422,9 @@ wrappers.
   toke 3.3.0 rejects it passed straight to `str.eq` (127.323), so
   `storesqlcreate` and `storefind` match it with `$ok`/`$err` arms, a form
   toke 3.2.0 accepts too (ooke 3.0.1).
+- **A database error keeps its message.** `dbfailed(e: $dberr): $storeerr`
+  matches the four variants of `$dberr` and returns the database's own text.
+  `!$storeerr` on a db call lost it: a sum is not a record (toke 127.696).
 - **Identifiers are checked, values are bound** (story 121.25). Every table
   and column name reaching SQL text passes `storeident`; every value goes
   through a `?` parameter.

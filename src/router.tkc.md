@@ -1,6 +1,6 @@
 ---
 source_file: "router.tk"
-source_hash: "a6d9f7723a34c54172d061d3f2ca26c09345adb505576f90e2e83b85499b725d"
+source_hash: "17a781ea96687036e7568647b9fc5de0069924f72a02998cfea8647f8d59a7f1"
 compiler_version: "3.0.0"
 generated_at: "2026-10-01T00:00:00Z"
 format_version: "1.0"
@@ -17,9 +17,8 @@ that list — preferring static routes, then the most-specific dynamic route.
 `ooke serve` and `ooke build` use `routerscan`; `routermatch` is the matcher.
 
 **Imports:**
-- `std.file` (alias `file`) — `file.isdir` (the pages-dir guard), recursive
-  listing (`file.listall`), and `file.listall("")` as an error-raising idiom
-  (see Notes).
+- `std.file` (alias `file`) — `file.isdir` (the pages-dir guard) and recursive
+  listing (`file.listall`).
 - `std.str` (alias `str`) — split, trim prefix/suffix, prefix/suffix tests,
   join, concat, `matchbracket`, `contains`, `eq`.
 - `std.path` (alias `path`) — file-extension extraction (`path.ext`).
@@ -122,7 +121,7 @@ appended as `parts + "/" + seg`). Otherwise `""`.
 
 1. If `!file.isdir(pagesdir)`, return `$routeerr{msg:"no pages dir: " +
    pagesdir}` (story 134.14; see Error handling).
-2. `file.listall(pagesdir)!$routeerr`.
+2. `file.listall(pagesdir)`; a failure is `$routeerr{msg:"cannot list <pagesdir>"}`.
 3. For each listed path whose `path.ext` is `.tk`: derive `pattern`; build a
    `$route` with `filepath` = the path, `templatepath`
    (`routederivetemplate`), `contenttype` (`routederivedtype`), `isdynamic` =
@@ -150,15 +149,15 @@ dynamic parameters.
 **Logic:**
 
 1. Split `url` and `route.pattern` on `/`.
-2. If the segment counts differ, raise with `(file.listall("")!$routeerr)`.
+2. If the segment counts differ, return `$routeerr{msg:"no match"}`.
 3. For each pattern segment `pseg` and URL segment `useg`:
    - `pseg` starts with `:` — `captures.set(str.trimprefix(pseg;":"); useg)`.
-   - otherwise, if `!str.eq(pseg;useg)`, raise with
-     `(file.listall("")!$routeerr)`.
+   - otherwise, if `!str.eq(pseg;useg)`, return
+     `$routeerr{msg:"no match"}`.
 4. Return `$routematch{route:route; params:captures}`.
 
 **Error handling:** A segment-count mismatch or a differing static segment
-raises through the `file.listall("")` idiom (see Notes).
+is `$routeerr{msg:"no match"}`.
 
 ### `routecountdynamic(pattern: $str): i64`
 
@@ -188,10 +187,10 @@ nothing matches.
 4. **Dynamic pass:** `bestdyncount=999`. For each dynamic route, if nothing was
    found or the current best is dynamic, try it; on a real match whose
    `routecountdynamic` is below `bestdyncount`, adopt it and record the count.
-5. If `foundidx<0`, raise with `(file.listall("")!$routeerr)`.
+5. If `foundidx<0`, return `$routeerr{msg:"no route for <url>"}`.
 6. Return `foundmatch`.
 
-**Error handling:** No matching route yields `$routeerr` through the idiom.
+**Error handling:** No matching route yields `$routeerr`, naming the URL.
 
 ## Control Flow
 
@@ -207,11 +206,10 @@ with the fewest `:` segments wins, so `/docs/about/:slug` beats
 ## Notes
 
 - **Canonical result form.** Match arms use `$ok`/`$err`.
-- **Error idiom.** `(file.listall("")!$routeerr)` raises `$routeerr` on the
-  assumption that listing the empty path fails. `ooke.store` dropped the same
-  idiom (story 127.127) because it does not always fail; `routerscan` stopped
-  relying on a propagated stdlib failure for the pages-dir case (134.14). The
-  three uses in `routertrymatch` and `routermatch` remain.
+- **Errors are this module's own.** "No match" used to be raised with
+  `(file.listall("")!$routeerr)`, a listing meant to fail. `!` does not turn a
+  `$fileerr`, a sum, into a `$routeerr`, a record, so the error arrived without
+  its message, and toke refuses the form (E4076, toke 127.696).
 - **String equality.** Static segments are compared with `str.eq`. (An earlier
   version compared length plus `str.indexof` to dodge a compiler bug in `=` on
   two dynamic strings; that workaround is gone.)
