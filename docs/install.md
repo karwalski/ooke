@@ -120,6 +120,11 @@ and `VERSION` it was built with; a local build's `*.manifest.txt` also records
 the **sha256 of the exact compiler** — check that against your own toke if you
 need to reproduce the build.
 
+`licenses/toke/` holds the notices of toke's standard library and of the C
+libraries it vendors (cmark, a TOML parser, miniz). The `ooke` binary contains
+their code, and so can an app that `ooke compile` builds: pass the notices on
+with it.
+
 The source tarball (`-src.tar.gz`) is a `git archive` of the tagged commit: it
 contains the tracked files and nothing else, which is deliberately the same set
 a `git clone` gives you.

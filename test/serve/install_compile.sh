@@ -16,6 +16,8 @@
 #                 can tell the two layouts apart
 #   installed     the staged installation compiles the project: exit 0 and
 #                 an executable build/testproj
+#   notices       it holds toke's NOTICE and every licence file NOTICE names
+#                 (132.166)
 #   read-only     the installation is left untouched (nothing written into
 #                 libexec/, as a Homebrew Cellar requires)
 #
@@ -86,6 +88,15 @@ if TOKE_ROOT="$TOKE_ROOT" sh scripts/stage_install.sh "$new/libexec" >"$tmp/stag
   wrap "$new"
 else
   bad "installed: scripts/stage_install.sh failed"; sed 's/^/       /' "$tmp/stage.out"
+fi
+lic=$new/libexec/licenses/toke; missing=; named=0
+for f in NOTICE LICENSE stdlib/LICENSE $(grep -oE 'stdlib/vendor/[A-Za-z0-9_/-]+/(COPYING|LICENSE)' "$TOKE_ROOT/NOTICE" | sort -u); do
+  named=$((named+1)); cmp -s "$TOKE_ROOT/$f" "$lic/$f" || missing="$missing $f"
+done
+if [ "$named" -gt 3 ] && [ -z "$missing" ]; then
+  ok "notices: toke's NOTICE and the $named licence files are installed"
+else
+  bad "notices: missing or different:$missing ($named named)"
 fi
 before=$(cd "$new/libexec" 2>/dev/null && find . -type f | sort | xargs cksum 2>/dev/null)
 chmod -R a-w "$new/libexec" 2>/dev/null

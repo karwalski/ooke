@@ -8,6 +8,9 @@ been published; see `docs/RELEASING.md`. Story numbers are toke's tracker
 
 ### Changed
 
+- **An installation carries the notices of the libraries in the binary**
+  (toke 132.166), under `licenses/toke/`: toke's `NOTICE`, its licences and
+  those of the C libraries it vendors. The 3.0.0 archives have none.
 - **The build names no directory for toke's TOML parser** (toke 127.743, which
   replaces tomlc99 with tomlc17). `Makefile` and the release workflow passed
   `-I<toke>/stdlib/vendor/tomlc99`; no source needed it. The build works with

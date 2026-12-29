@@ -23,6 +23,12 @@
 #   src/*.tk, src/*.tki           module sources and interfaces (tkc writes
 #                                 each as src/ooke.<mod>.tki)
 #   src/ooke/                     compiled modules (LLVM IR)
+#   licenses/toke/                toke's NOTICE, licences and the licence of
+#                                 each C library toke vendors, at the paths
+#                                 NOTICE names (132.166)
+#
+# The binary holds code of toke's standard library and of the C libraries it
+# vendors, whose licences ask that their notices go with binary copies.
 #
 # The compiled modules are shipped rather than rebuilt at compile time: the
 # generated Makefile.serve rebuilds them only when one is MISSING, which would
@@ -42,7 +48,23 @@ for m in $mods; do
     echo "stage_install: compiled module $m is missing -- run make first" >&2; exit 1; }
 done
 
-mkdir -p "$dest/scripts" "$dest/src/ooke"
+toke=${TOKE_ROOT:-../toke}
+for f in NOTICE LICENSE LICENSING.md stdlib/LICENSE; do
+  [ -f "$toke/$f" ] || { echo "stage_install: $toke/$f is missing" >&2; exit 1; }
+done
+for d in "$toke"/stdlib/vendor/*/; do   # every vendored library states its licence
+  [ -f "${d}LICENSE" ] || [ -f "${d}COPYING" ] || {
+    echo "stage_install: ${d} has no LICENSE or COPYING" >&2; exit 1; }
+done
+
+mkdir -p "$dest/scripts" "$dest/src/ooke" "$dest/licenses/toke"
+cp "$toke/NOTICE" "$toke/LICENSE" "$toke/LICENSING.md" "$dest/licenses/toke/"
+mkdir -p "$dest/licenses/toke/stdlib"; cp "$toke/stdlib/LICENSE" "$dest/licenses/toke/stdlib/"
+for d in "$toke"/stdlib/vendor/*/; do
+  v=licenses/toke/stdlib/vendor/$(basename "$d")
+  mkdir -p "$dest/$v"
+  for f in LICENSE COPYING; do [ ! -f "$d$f" ] || cp "$d$f" "$dest/$v/"; done
+done
 cp ooke-toke "$dest/ooke"
 chmod +x "$dest/ooke"
 cp Makefile "$dest/"
