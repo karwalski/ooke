@@ -12,8 +12,8 @@ not one:
 ```toml
 [requires]
 mintoke       = "3.2.0"
-mintokedate   = "2026-12-24"
-mintokecommit = "a358bcf0"
+mintokedate   = "2026-12-30"
+mintokecommit = "c173c858"
 ```
 
 (Raised for rc.2 by story 138.7, set to toke's 3.1.0 release by story
@@ -21,7 +21,8 @@ mintokecommit = "a358bcf0"
 121.59 (3), and set to toke 3.2.0, the first release containing that commit,
 for ooke 3.0.0 — see "Two more floors", "The release floor", "The realpath
 floor" and "The 3.2.0 floor" below. Raised past 3.2.0 to an unreleased toke
-commit by story 127.655, see "The waiterr floor". The history
+commit by story 127.655, see "The waiterr floor", and again by story 127.714,
+see "The interface floor". The history
 that follows is the rc.1 record and is kept as evidence.)
 
 **A semver floor alone is meaningless for toke today.** `toke/VERSION` has read
@@ -212,6 +213,13 @@ and the gate refuses it by version).
 `mintokecommit`**, and a clone of `db47d591` reads `VERSION` 3.1.0, which
 `mintoke = "3.2.0"` refuses; so the pin moved to the release, as `216965f` did
 for 3.1.0. Measured 2026-11-15: `make test` exits 0 against toke `v3.2.0`.
+
+### The interface floor (story 127.714, 2026-12-30)
+
+The `.tki` files under `src/` are committed as toke emits them. From toke merge
+`c173c858` an interface names a type by its module, so an older toke emits other
+text. The merge is on toke main and in no released toke: `mintoke` stays 3.2.0
+and the commit/date pair is the floor.
 
 ### The waiterr floor (story 127.655, 2026-12-24)
 

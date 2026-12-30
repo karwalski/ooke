@@ -8,6 +8,9 @@ been published; see `docs/RELEASING.md`. Story numbers are toke's tracker
 
 ### Changed
 
+- **ooke needs toke `c173c858` or later** (2026-12-30, toke 127.714): the
+  committed interfaces name types by module, as that toke emits them. It is on
+  toke main and in no released toke.
 - **An installation carries the notices of the libraries in the binary**
   (toke 132.166), under `licenses/toke/`: toke's `NOTICE`, its licences and
   those of the C libraries it vendors. The 3.0.0 archives have none.
