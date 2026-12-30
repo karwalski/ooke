@@ -39,6 +39,13 @@ apiprefix = ""
 #                     ea7ddf22                         contains db47d591 (tag v3.2.0)
 #   waiterr floor     a358bcf0 2026-12-24  (127.655) — process.wait returns
 #                                                      i32!$waiterr (127.596)
+#   interface floor   c173c858 2026-12-30  (127.714) — the committed .tki files
+#                                                      name types by module
+#
+# The tenth (toke story 127.714, 2026-12-30): the interfaces under src/ are
+# committed as toke emits them, and from merge c173c858 toke names a type in
+# one by its module.  That merge is on toke main and in NO released toke.  When
+# toke releases a version containing c173c858, set mintoke to it.
 #
 # The ninth (toke story 127.655, 2026-12-24): ooke matches process.wait's
 # error result (127.599), which toke gained in 127.596.  That is on toke main
@@ -112,5 +119,5 @@ apiprefix = ""
 # pair can be dropped.  Makefile: check-toke-version reads these three keys;
 # they are the single source of truth.  Evidence: docs/versioning.md.
 mintoke = "3.2.0"
-mintokedate = "2026-12-24"
-mintokecommit = "a358bcf0"
+mintokedate = "2026-12-30"
+mintokecommit = "c173c858"

@@ -1,6 +1,6 @@
 ---
 source_file: "config.tk"
-source_hash: "159ac050c04c05eb8de7228a29bddde0e6b2b3977fb83805940dd2d89a76ba56"
+source_hash: "27b99997c54586283b5d70449da513f84b262beaaef44900d9a03de307538159"
 compiler_version: "3.0.0"
 generated_at: "2026-10-01T00:00:00Z"
 format_version: "1.0"
@@ -93,8 +93,8 @@ file cannot be read or the TOML cannot be parsed.
 
 **Logic:**
 
-1. Read the file at `path` with `file.read`; propagate failure as `$configerr`
-   via the `!$configerr` operator.
+1. Read the file at `path` with `file.read`; a failure is
+   `$configerr{msg:"cannot read <path>"}`.
 2. Parse the source with `toml.load`; propagate parse failure as `$configerr`.
 3. Look up the six sections `site`, `build`, `server`, `log`, `paths`,
    `tls` with `configsection`: a missing section is an **empty table**, so a
@@ -108,8 +108,7 @@ file cannot be read or the TOML cannot be parsed.
    `$ookecfg` table above).
 5. Construct and return the `$ookecfg` record literal from the bound values.
 
-**Error handling:** Only `file.read` and `toml.load` raise `$configerr` (via
-`!`). All section/key lookups are total — they never raise; they fall back to a
+**Error handling:** Only `file.read` and `toml.load` raise `$configerr`. All section/key lookups are total — they never raise; they fall back to a
 default value (keys) or an empty table (sections).
 
 ### `configlogunsupported(path: $str): $str!$configerr`
@@ -120,7 +119,7 @@ across 4 pre-fork workers; a same-second second rotation overwrites the
 first), so `maxlines` and `maxagedays` are not wired; serve names them and
 ignores them, as an old `[store]` table is ignored (134.34).
 
-**Logic:** Read (`!$configerr`) and parse (`!$configerr`) the file; take the
+**Logic:** Read the file (a failure is `cannot read <path>`) and parse it (`!$configerr`); take the
 `log` section with `configsection` (an empty table when `[log]` is absent:
 121.67, it was the root table, so a top-level `maxlines` was named as a
 `[log]` key). A key counts as present when
@@ -139,7 +138,7 @@ and name `admin = false` as ignored (story 121.25, audit OOK-03). ooke has no
 admin interface, nor the authentication, sessions, CSRF protection or rate
 limiting to put one behind.
 
-**Logic:** Read and parse the file (`!$configerr`). If there is no `[server]`
+**Logic:** Read the file (a failure is `cannot read <path>`) and parse it (`!$configerr`). If there is no `[server]`
 section, return `""`. If `admin` is a bool, return `"true"` or `"false"`. If it
 is a string or an integer, return `"true"` — a string `"false"` is not false:
 refusing is the safe reading. Otherwise (absent) return `""`.

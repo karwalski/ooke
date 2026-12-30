@@ -43,6 +43,9 @@ if [ -n "$(git status --porcelain)" ]; then
   git status --short >&2
   exit 1
 fi
+# Story 132.170: the notes follow VERSION, as in release.yml (134.49).
+NOTES="docs/release-notes-$VERSION.md"
+[ -f "$NOTES" ] || { echo "ERROR: $NOTES is missing; every release ships its notes" >&2; exit 1; }
 OOKE_COMMIT=$(git rev-parse HEAD)
 OOKE_SHORT=$(git rev-parse --short HEAD)
 echo "ooke $VERSION @ $OOKE_SHORT"
@@ -94,7 +97,7 @@ mkdir -p "$STAGE"
 TOKE_ROOT="$TOKE_ROOT" sh scripts/stage_install.sh "$STAGE"
 cp VERSION LICENSE README.md "$STAGE/"
 cp docs/install.md docs/versioning.md docs/public-api.md \
-   docs/release-notes-3.0.0.md CHANGELOG.md "$STAGE/"
+   "$NOTES" CHANGELOG.md "$STAGE/"
 
 # ── 4. Manifest — written INTO the tarball as well as beside it ─────────────
 # Beside it is for whoever is choosing a download; inside it is for whoever

@@ -6,8 +6,8 @@
     {"kind": "type", "name": "builderr", "fields": [{"name": "msg", "type": "str"}]},
     {"kind": "type", "name": "buildreport", "fields": [{"name": "pagesbuilt", "type": "i64"}, {"name": "assetscopy", "type": "i64"}, {"name": "valerrors", "type": "i64"}, {"name": "valwarnings", "type": "i64"}, {"name": "pagesskipped", "type": "i64"}, {"name": "assetsfailed", "type": "i64"}]},
     {"kind": "type", "name": "assetreport", "fields": [{"name": "copied", "type": "i64"}, {"name": "failed", "type": "i64"}]},
-    {"kind": "func", "name": "buildisstaticpage", "params": ["route"], "return": "bool"},
-    {"kind": "func", "name": "buildisdynamicpage", "params": ["route"], "return": "bool"},
+    {"kind": "func", "name": "buildisstaticpage", "params": ["router.route"], "return": "bool"},
+    {"kind": "func", "name": "buildisdynamicpage", "params": ["router.route"], "return": "bool"},
     {"kind": "func", "name": "buildresolve", "params": ["str", "str"], "return": "str"},
     {"kind": "func", "name": "buildoutputpath", "params": ["str", "str"], "return": "str"},
     {"kind": "func", "name": "buildfinish", "params": ["str", "str", "bool", "bool"], "return": "str"},
@@ -16,6 +16,10 @@
     {"kind": "func", "name": "buildinlinecss", "params": ["str", "str"], "return": "str"},
     {"kind": "func", "name": "buildminify", "params": ["str"], "return": "str"},
     {"kind": "func", "name": "buildcopyassets", "params": ["str", "str"], "return": "assetreport"},
-    {"kind": "func", "name": "buildrun", "params": ["str", "ookecfg"], "return": "buildreport", "error": "builderr"}
+    {"kind": "func", "name": "buildrun", "params": ["str", "cfg.ookecfg"], "return": "buildreport", "error": "builderr"}
+  ],
+  "imports": [
+    {"alias": "router", "module": "ooke.router"},
+    {"alias": "cfg", "module": "ooke.config"}
   ]
 }

@@ -76,7 +76,7 @@ f=routerscan(pagesdir:$str):@$route!$routeerr{
   if(!file.isdir(pagesdir)){
     <$routeerr{msg:str.concat("no pages dir: ";pagesdir)}
   }el{};
-  let allfiles=file.listall(pagesdir)!$routeerr;
+  let allfiles=mt file.listall(pagesdir){$ok:v v;$err:e <$routeerr{msg:str.concat("cannot list ";pagesdir)}};
   (* Story 121.66 (b). file.listall's paths are relative to pagesdir, so an
      API route is one whose path starts with "api/" -- pages/api/. isapi also
      matched "/api/" anywhere in the path, so pages/docs/api/intro.tk was
@@ -106,7 +106,7 @@ f=routertrymatch(route:$route;url:$str):$routematch!$routeerr{
   let urlsegs=str.split(url;"/");
   let patsegs=str.split(route.pattern;"/");
   if(!(urlsegs.len==patsegs.len)){
-    (file.listall("")!$routeerr)
+    <$routeerr{msg:"no match"}
   }el{};
   let captures=mut.@($str:$str);
   lp(let i=0;i<patsegs.len;i=i+1){
@@ -116,7 +116,7 @@ f=routertrymatch(route:$route;url:$str):$routematch!$routeerr{
       captures=captures.set(str.trimprefix(pseg;":");useg)
     }el{
       if(!str.eq(pseg;useg)){
-        (file.listall("")!$routeerr)
+        <$routeerr{msg:"no match"}
       }el{}
     }
   };
@@ -173,7 +173,7 @@ f=routermatch(routes:@$route;url:$str):$routematch!$routeerr{
     }el{}
   };
   if(foundidx<0){
-    (file.listall("")!$routeerr)
+    <$routeerr{msg:str.concat("no route for ";url)}
   }el{};
   <foundmatch
 };

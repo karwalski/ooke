@@ -1,6 +1,6 @@
 ---
 source_file: "run.tk"
-source_hash: "7cc70e93e40212126c9a1b1a469f19c292b75187d285b5ca9c64d079dcceac99"
+source_hash: "198e3589ce7aa3ded284b67a26b5e97051eb3b34f04662c4b1004ddb57136729"
 compiler_version: "3.0.0"
 generated_at: "2026-10-01T00:00:00Z"
 format_version: "1.0"
@@ -92,7 +92,8 @@ file cannot be read or parsed.
 **Logic:**
 
 1. `tomlpath = path.join(projectdir; "ooke.toml")`.
-2. Read the file with `file.read`; propagate failure as `$runerr` via `!$runerr`.
+2. Read the file with `file.read`; a failure is
+   `$runerr{msg:"cannot read <tomlpath>"}`.
 3. Parse the source with `toml.load`; propagate parse failure as `$runerr`.
 4. Look up the `package` section with `config.configsection(tab;"package")`
    — a missing section is an empty table, so both keys take their defaults

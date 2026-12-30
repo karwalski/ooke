@@ -8,12 +8,28 @@ been published; see `docs/RELEASING.md`. Story numbers are toke's tracker
 
 ### Changed
 
+- **ooke needs toke `c173c858` or later** (2026-12-30, toke 127.714): the
+  committed interfaces name types by module, as that toke emits them. It is on
+  toke main and in no released toke.
+- **An installation carries the notices of the libraries in the binary**
+  (toke 132.166), under `licenses/toke/`: toke's `NOTICE`, its licences and
+  those of the C libraries it vendors. The 3.0.0 archives have none.
 - **The build names no directory for toke's TOML parser** (toke 127.743, which
   replaces tomlc99 with tomlc17). `Makefile` and the release workflow passed
   `-I<toke>/stdlib/vendor/tomlc99`; no source needed it. The build works with
   a toke from before that change and with one after it. With a toke after it,
   a config file that is not valid TOML is refused where the old parser let
   the bad value through until it was read.
+- **A failed read, listing, query or parse carries its message.** config,
+  validate, run, router and store re-raised `$fileerr`, `$dberr` and
+  `$jsonerr` with `!$configerr` and the like. Those are sums and ooke's error
+  types are records, so the error arrived without a payload, and reading its
+  `msg` trapped RT005. Each site now matches the error and returns a message:
+  the database's own for a `$dberr`, `cannot read <path>` or `cannot list
+  <dir>` for a file. The router's "no match" is its own `$routeerr` instead of
+  `file.listall("")!$routeerr`, a listing meant to fail. toke 127.696 refuses
+  such a re-raise (E4076); this source builds with a toke on either side of
+  it. (toke 127.696)
 
 - **ooke follows `process.wait`'s new result, and needs a toke with it.**
   toke 127.596 made `process.wait` an `i32!$waiterr`: `$ok` is the child's

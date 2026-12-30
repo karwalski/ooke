@@ -15,6 +15,12 @@ t=$content{
 
 t=$storeerr{msg:$str};
 
+(* Toke story 127.696: `!` does not turn a $dberr, a sum, into a $storeerr:
+   the error arrived with no payload, and reading its msg was RT005. *)
+f=dbfailed(e:$dberr):$storeerr{
+  <$storeerr{msg:mt e {$connection:m m;$query:m m;$notfound:m m;$constraint:m m}}
+};
+
 f=storedefault():$content{
   <$content{slug:"";type:"page";title:"";meta:@($str:$str);body:""}
 };
@@ -102,7 +108,7 @@ f=storetryparse(src:$str):$content{
 };
 
 f=storeparsejson(src:$str):$content!$storeerr{
-  let doc=json.dec(src)!$storeerr;
+  let doc=mt json.dec(src){$ok:v v;$err:e <$storeerr{msg:"not valid JSON"}};
   let meta=mut.@($str:$str);
   let slug=mt json.str(doc;"slug") {$ok:v v;$err:e ""};
   let ctype=mt json.str(doc;"type") {$ok:v v;$err:e "page"};
@@ -171,7 +177,7 @@ f=storesqlcreate(modelname:$str;fields:@($str:$str)):$str!$storeerr{
 
 f=storeallsql(contenttype:$str):@$content!$storeerr{
   let sql=str.concat("SELECT id,slug,title,type,body FROM ";storeident(contenttype)!$storeerr);
-  let rows=db.many(sql;@())!$storeerr;
+  let rows=mt db.many(sql;@()){$ok:v v;$err:e <dbfailed(e)};
   let results=mut.@($content);
   lp(let i=0;i<rows.len;i=i+1){
     let r=rows.get(i);
@@ -198,7 +204,7 @@ f=storewrite(contenttype:$str;content:$content):bool!$storeerr{
      write of an existing slug inserted a duplicate row. A COUNT query
      always returns one row, so a failed check is now an error, propagated. *)
   let check=str.join("";@("SELECT COUNT(*) AS n FROM ";table;" WHERE slug=?"));
-  let crow=db.one(check;@(content.slug))!$storeerr;
+  let crow=mt db.one(check;@(content.slug)){$ok:v v;$err:e <dbfailed(e)};
   let n=mt row.str(crow;"n") {$ok:s s;$err:e ""};
   if(str.len(n)==0){
     <$storeerr{msg:str.concat("storewrite: could not read the existence check for table ";table)}
@@ -208,13 +214,13 @@ f=storewrite(contenttype:$str;content:$content):bool!$storeerr{
     let sql=mut."UPDATE ";
     sql=str.concat(sql;table);
     sql=str.concat(sql;" SET title=?,type=?,body=? WHERE slug=?");
-    db.exec(sql;@(content.title;content.type;content.body;content.slug))!$storeerr;
+    mt db.exec(sql;@(content.title;content.type;content.body;content.slug)){$ok:v v;$err:e <dbfailed(e)};
     <true
   }el{
     let sql=mut."INSERT INTO ";
     sql=str.concat(sql;table);
     sql=str.concat(sql;"(slug,title,type,body) VALUES(?,?,?,?)");
-    db.exec(sql;@(content.slug;content.title;content.type;content.body))!$storeerr;
+    mt db.exec(sql;@(content.slug;content.title;content.type;content.body)){$ok:v v;$err:e <dbfailed(e)};
     <true
   }
 };
@@ -224,7 +230,7 @@ f=storeallflat(contentdir:$str;contenttype:$str):@$content!$storeerr{
   if(!file.isdir(dir)){
     <$storeerr{msg:str.concat("no content dir: ";dir)}
   }el{};
-  let files=file.listall(dir)!$storeerr;
+  let files=mt file.listall(dir){$ok:v v;$err:e <$storeerr{msg:str.concat("cannot list ";dir)}};
   let results=mut.@($content);
   lp(let i=0;i<files.len;i=i+1){
     let fpath=files.get(i);
